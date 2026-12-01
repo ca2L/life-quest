@@ -143,6 +143,7 @@ Page({
     recommendPlayingName: '',
     // 随机漫步日历：点一次随机抽一条；今日一句按日期固定（flomo 式每日回顾）
     walkCount: 0,
+    walkSourceText: '今日固定 · 可换',
     walkCard: null,
     walkDailyMode: true, // true 打开=今日一句；点「再来一条」后转随机
     // 继续阅读：微信读书式从上次进度接着读（只读已有 readerProgress，不新增采集）
@@ -216,6 +217,10 @@ Page({
       this.setData({
         flomoStats: { total: stats.total, monthCount: stats.monthCount, chars: stats.chars },
         flomoRecent: recent,
+        // 每日回顾的数据源说明：有随笔就从随笔里抽，没有才用内置语料
+        walkSourceText: stats.total
+          ? '今日固定 · 来自我的 ' + stats.total + ' 条随笔'
+          : '今日固定 · 可换 · 已收录 ' + randomWalk.count() + ' 条',
       })
     } catch (e) { /* 随笔数据不可用时不拖累首页 */ }
   },
@@ -234,13 +239,24 @@ Page({
     }
   },
 
+  // 随机漫步数据源：优先用你自己的 flomo 随笔，一条都没有时才回落到内置语料库。
+  // 返回 null 表示「用内置语料」，random-walk 内部会自己兜底。
+  walkPool() {
+    try {
+      const pool = randomWalk.fromNotes(flomo.all())
+      if (pool.length) return pool
+    } catch (e) { /* 随笔数据不可用时静默回落语料库 */ }
+    return null
+  },
+
   // 随机漫步日历：打开先给「今日一句」（按日期固定，flomo 式每日回顾），
   // 点「再来一条」才随机抽。两者都不叠加动画，避免双闪。
   drawRandomWalk() {
-    const item = randomWalk.daily(this.data.todayStr) || randomWalk.pick()
+    const pool = this.walkPool()
+    const item = randomWalk.daily(this.data.todayStr, pool) || randomWalk.pick(pool)
     if (!item || !item.text) {
       if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
-        wx.showToast({ title: '条目还没导入，请先导入飞书表格导出文件', icon: 'none', duration: 2600 })
+        wx.showToast({ title: '还没有可回顾的内容，先写一条随笔吧', icon: 'none', duration: 2600 })
       }
       return
     }
@@ -249,9 +265,20 @@ Page({
 
   // 再来一条：转为随机，只替换文案，不做任何 class 切换
   againRandomWalk() {
-    const item = randomWalk.pick()
+    const item = randomWalk.pick(this.walkPool())
     if (item && item.text) {
       this.setData({ walkCard: item, walkDailyMode: false })
+    }
+  },
+
+  // 从卡片直接跳回那条随笔的原文（长文只在卡片上截断，全文在随笔页）
+  openWalkOrigin() {
+    const card = this.data.walkCard
+    this.setData({ walkCard: null })
+    if (!card || !card.noteId) { this.goNotes(); return }
+    const url = '/pages/notes/notes?id=' + encodeURIComponent(card.noteId)
+    if (typeof wx !== 'undefined' && typeof wx.navigateTo === 'function') {
+      wx.navigateTo({ url })
     }
   },
 

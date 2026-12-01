@@ -1020,6 +1020,9 @@
   display: block; color: var(--ink-3, #7d769b);
   font-size: 22rpx; line-height: 1.6;
 }
+/* 随笔来源：给一条回原文的轻链接，不动主按钮 */
+.rw-open { display: inline-block; margin-top: 12rpx; padding: 8rpx 0; }
+.rw-open-text { color: var(--brand, #6f5ce8); font-size: 22rpx; font-weight: 600; }
 .rw-actions { display: flex; gap: 20rpx; margin-top: 48rpx; }
 .rw-again {
   flex: 1; padding: 22rpx 0; text-align: center; border-radius: var(--r-sm, 16rpx);

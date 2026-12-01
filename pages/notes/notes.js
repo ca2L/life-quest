@@ -22,6 +22,11 @@ Page({
     videoName: '',
   },
 
+  onLoad(options) {
+    // 首页随机漫步点「打开这条随笔」跳进来时，直接展开那一条
+    this._pendingOpenId = (options && options.id) ? decodeURIComponent(options.id) : ''
+  },
+
   onShow() { this.refresh() },
 
   refresh() {
@@ -38,6 +43,13 @@ Page({
       expanded,
       dailyNote: this.pickDaily(list),
     })
+    // 深链：只消费一次，避免每次回页都弹
+    const pending = this._pendingOpenId
+    if (pending) {
+      this._pendingOpenId = ''
+      const n = flomo.byId(pending)
+      if (n) this.setData({ sheetNote: this.decorate([n])[0], sheetOpen: true })
+    }
   },
 
   // 给列表打标：长文 / 有媒体 / 折叠后预览
@@ -57,12 +69,16 @@ Page({
   },
 
   // 每日回顾：同一天固定一条（按日期做种子），跨天自动换
-  pickDaily(list) {
+  pickDailyNote(list) {
     if (!list || !list.length) return null
     const d = new Date()
     const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
-    const idx = seed % list.length
-    const n = list[idx]
+    return list[seed % list.length]
+  },
+
+  pickDaily(list) {
+    const n = this.pickDailyNote(list)
+    if (!n) return null
     return { id: n.id, preview: n.preview, timeText: n.timeText, tags: n.tags }
   },
 
@@ -72,14 +88,23 @@ Page({
   },
   closeInsights() { this.setData({ statsOpen: false }) },
 
+  // 每日回顾：取当天固定的那一条（和顶部回顾卡一致，不是随机）
   dailyReview() {
-    const n = flomo.randomOne()
+    const list = flomo.all()
+    const n = this.pickDailyNote(list)
     if (!n) { this.toast('还没有笔记，先写一条吧'); return }
     this.setData({ sheetNote: this.decorate([n])[0], sheetOpen: true })
   },
 
+  // 随机漫步：真的随机，且连续两次不抽到同一条
   randomWalk() {
-    this.dailyReview() // 复用：随机取一条旧笔记重读
+    const list = flomo.all()
+    if (!list.length) { this.toast('还没有笔记，先写一条吧'); return }
+    let n = flomo.randomOne()
+    if (list.length > 1 && n && n.id === this._lastWalkId) n = flomo.randomOne()
+    this._lastWalkId = n ? n.id : ''
+    if (!n) return
+    this.setData({ sheetNote: this.decorate([n])[0], sheetOpen: true })
   },
 
   // ===== 搜索 / 标签 =====

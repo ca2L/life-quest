@@ -110,7 +110,7 @@
         <view class="sc-body">
           <text class="sc-eyebrow">DAILY REVIEW · 每日回顾</text>
           <text class="sc-title">收下属于今天的一句话</text>
-          <text class="sc-sub">今日固定 · 可换 · 已收录 {{walkCount}} 条</text>
+          <text class="sc-sub">{{walkSourceText}}</text>
         </view>
         <text class="sc-arrow">→</text>
       </view>
@@ -950,7 +950,7 @@
     <view wx:if="{{walkCard}}" class="rw-mask" catchtap="closeWalkCard" catchtouchmove="noop">
       <view class="rw-card" catchtap="noop">
         <view class="rw-top">
-          <text class="rw-eyebrow">{{walkDailyMode ? 'DAILY REVIEW · 今日回顾' : 'RANDOM WALK · 随机一条'}}</text>
+          <text class="rw-eyebrow">{{walkCard.from === 'note' ? (walkDailyMode ? 'DAILY REVIEW · 我的随笔' : 'RANDOM WALK · 我的随笔') : (walkDailyMode ? 'DAILY REVIEW · 今日回顾' : 'RANDOM WALK · 随机一条')}}</text>
           <view class="rw-refresh" catchtap="againRandomWalk">↻</view>
         </view>
         <text class="rw-quote">“</text>
@@ -958,6 +958,10 @@
         <view wx:if="{{walkCard.source}}" class="rw-source-row">
           <view class="rw-rule"></view>
           <text class="rw-source">— {{walkCard.source}}</text>
+          <!-- 来自你的随笔时给一条回原文的路（卡片只显示摘要） -->
+          <view wx:if="{{walkCard.noteId}}" class="rw-open" catchtap="openWalkOrigin">
+            <text class="rw-open-text">打开这条随笔 →</text>
+          </view>
         </view>
         <view class="rw-actions">
           <view class="rw-again" catchtap="againRandomWalk">再来一条</view>
