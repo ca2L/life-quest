@@ -1352,6 +1352,13 @@ Page({
   },
 
   // ===== 人生游戏库 · 与书架 / 音乐并列 =====
+  // 原生即玩游戏：点卡片直达 arcade 页面对应游戏
+  openArcade(event) {
+    const game = event.currentTarget.dataset.game || '2048'
+    if (typeof wx === 'undefined' || typeof wx.navigateTo !== 'function') return
+    wx.navigateTo({ url: '/pages/arcade/arcade?game=' + game })
+  },
+
   onGameFilter(event) {
     const key = event.currentTarget.dataset.key || 'all'
     const list = fableGames.search(this.data.gameKeyword, key)

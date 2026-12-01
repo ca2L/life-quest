@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "人生游戏厅",
+  "navigationBarBackgroundColor": "#17152b",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#17152b",
+  "disableScroll": true,
+  "usingComponents": {}
+}

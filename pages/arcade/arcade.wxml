@@ -1,0 +1,73 @@
+<view class="arcade-page">
+  <!-- 顶部计分 -->
+  <view class="score-bar">
+    <view class="sb-item">
+      <text class="sb-label">{{scoreLabel}}</text>
+      <text class="sb-value">{{score}}</text>
+    </view>
+    <view class="sb-center">
+      <text class="sb-game">{{gameIcon}} {{gameName}}</text>
+      <text class="sb-hint">{{hint}}</text>
+    </view>
+    <view class="sb-item right">
+      <text class="sb-label">最高</text>
+      <text class="sb-value">{{best}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{hasLives}}" class="lives-bar">
+    <text wx:for="{{lives}}" wx:key="*this" class="life-dot">♥</text>
+    <text wx:if="{{lives <= 0}}" class="lives-empty">机会用尽</text>
+  </view>
+
+  <!-- 画布：固定逻辑高度，避免真机 vh 漂移 -->
+  <view class="canvas-wrap">
+    <canvas type="2d" id="arcadeCanvas" class="arcade-canvas"
+      bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd"></canvas>
+    <view wx:if="{{!ready}}" class="canvas-loading">游戏加载中…</view>
+  </view>
+
+  <!-- 贪吃蛇方向键 -->
+  <view wx:if="{{gameKey === 'snake'}}" class="dpad">
+    <view class="dpad-row"><view class="dpad-btn up" data-dir="up" bindtap="onDirection">↑</view></view>
+    <view class="dpad-row">
+      <view class="dpad-btn" data-dir="left" bindtap="onDirection">←</view>
+      <view class="dpad-btn" data-dir="down" bindtap="onDirection">↓</view>
+      <view class="dpad-btn" data-dir="right" bindtap="onDirection">→</view>
+    </view>
+  </view>
+
+  <!-- 底部操作 -->
+  <view class="arcade-foot">
+    <view class="af-btn ghost" bindtap="goBack">← 返回游戏厅</view>
+    <view class="af-btn primary" bindtap="restartGame">↻ 重新开始</view>
+    <view class="af-btn ghost" bindtap="loadRank">🏆 本机记录</view>
+  </view>
+
+  <!-- 结束 / 胜利弹层 -->
+  <view wx:if="{{showOverlay}}" class="ar-mask" catchtap="noop">
+    <view class="ar-card" catchtap="noop">
+      <text class="ar-emoji">{{overlayWin ? '🏆' : '🎮'}}</text>
+      <text class="ar-title">{{overlayWin ? '通关啦！' : '本局结束'}}</text>
+      <text class="ar-score">{{gameName}} · 本局 {{score}}</text>
+      <text class="ar-best">历史最高 {{best}}</text>
+      <view wx:if="{{overlayWin}}" class="ar-btn primary" bindtap="continueWin">继续挑战</view>
+      <view class="ar-btn {{overlayWin ? '' : 'primary'}}" bindtap="restartGame">再来一局</view>
+      <view class="ar-btn ghost" bindtap="goBack">返回游戏厅</view>
+    </view>
+  </view>
+
+  <!-- 本机记录 -->
+  <view wx:if="{{showRank}}" class="ar-mask" bindtap="closeRank">
+    <view class="ar-card rank-card" catchtap="noop">
+      <text class="ar-title">🏆 本机记录</text>
+      <text class="ar-sub">只保存在这台设备，不上传</text>
+      <view class="rank-row" wx:for="{{rankList}}" wx:key="key">
+        <text class="rank-icon">{{item.icon}}</text>
+        <text class="rank-name">{{item.name}}</text>
+        <text class="rank-score">{{item.best}}</text>
+      </view>
+      <view class="ar-btn ghost" bindtap="closeRank">关闭</view>
+    </view>
+  </view>
+</view>

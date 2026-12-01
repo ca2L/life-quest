@@ -480,17 +480,51 @@
 
         <view wx:elif="{{activeTab === 3}}" class="tab-pane game-tab">
 
-          <!-- ===== 人生游戏库 · awesome-fable-5.2 ===== -->
+          <!-- ===== 即点即玩：小程序原生游戏，无需跳转浏览器 ===== -->
           <view class="section-head">
             <view class="section-title-wrap">
-              <text class="section-eyebrow">LIFE ARCADE · PLAYABLE WORKS</text>
-              <text class="section-title">人生游戏厅</text>
+              <text class="section-eyebrow">PLAY NOW · 原生即玩</text>
+              <text class="section-title">即点即玩</text>
+            </view>
+            <text class="section-badge">4 款</text>
+          </view>
+          <text class="guide-intro">这几款是小程序原生游戏，点开就能玩，最高分只存在本机。下面 128 款是开源网页游戏，需复制链接到浏览器体验。</text>
+          <view class="play-now-grid">
+            <view class="play-now-card pn-2048" data-game="2048" bindtap="openArcade">
+              <view class="pn-icon">🔢</view>
+              <text class="pn-name">2048</text>
+              <text class="pn-sub">滑动合并</text>
+              <text class="pn-cta">开玩 →</text>
+            </view>
+            <view class="play-now-card pn-snake" data-game="snake" bindtap="openArcade">
+              <view class="pn-icon">🐍</view>
+              <text class="pn-name">贪吃蛇</text>
+              <text class="pn-sub">吃豆成长</text>
+              <text class="pn-cta">开玩 →</text>
+            </view>
+            <view class="play-now-card pn-breakout" data-game="breakout" bindtap="openArcade">
+              <view class="pn-icon">🧱</view>
+              <text class="pn-name">打砖块</text>
+              <text class="pn-sub">反弹击碎</text>
+              <text class="pn-cta">开玩 →</text>
+            </view>
+            <view class="play-now-card pn-flappy" data-game="flappy" bindtap="openArcade">
+              <view class="pn-icon">🐦</view>
+              <text class="pn-name">Flappy Bird</text>
+              <text class="pn-sub">穿管道</text>
+              <text class="pn-cta">开玩 →</text>
+            </view>
+          </view>
+
+          <!-- 随机一款：分类内随机抽 -->
+          <view class="section-head">
+            <view class="section-title-wrap">
+              <text class="section-eyebrow">FABLE GAMES · 开源游戏库</text>
+              <text class="section-title">开源游戏库</text>
             </view>
             <text class="section-badge">{{gameStats.total}} 款 · {{gameStats.categories}} 类</text>
           </view>
           <text class="guide-intro">来自 CC0 开源项目 awesome-fable-5.2：128 款用 Claude 生成、打开即玩的网页小游戏，按热度排序。点卡片看简介与 GIF 预览，复制链接到浏览器即可开玩。</text>
-
-          <!-- 随机一款：分类内随机抽 -->
           <view class="game-hero" bindtap="randomGame">
             <view class="gh-icon">🎲</view>
             <view class="gh-body">

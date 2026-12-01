@@ -8,7 +8,8 @@
     "pages/globe-picker/globe-picker",
     "pages/reader/reader",
     "pages/insights/insights",
-    "pages/books/books"
+    "pages/books/books",
+    "pages/arcade/arcade"
   ],
   "window": {
     "navigationBarTitleText": "人生主线任务",

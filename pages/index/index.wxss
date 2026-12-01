@@ -1154,3 +1154,27 @@
 }
 .gds-btn.primary { color: #ffffff; font-weight: 600; background: var(--brand, #6f5ce8); box-shadow: 0 10rpx 24rpx rgba(111, 92, 232, 0.28); }
 .gds-btn.ghost { color: #9a94b8; background: #faf9fe; }
+
+/* ===== 即点即玩：小程序原生游戏入口 ===== */
+.play-now-grid { display: flex; flex-wrap: wrap; gap: 16rpx; }
+.play-now-card {
+  width: calc(50% - 8rpx); box-sizing: border-box; position: relative;
+  min-height: 208rpx; padding: 22rpx 20rpx 18rpx; border-radius: 20rpx;
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 8rpx 22rpx rgba(26, 22, 51, 0.08);
+}
+.pn-2048    { background: linear-gradient(135deg, #2a2749, #423a7a); }
+.pn-snake   { background: linear-gradient(135deg, #1f3d2b, #2f6b46); }
+.pn-breakout{ background: linear-gradient(135deg, #6b3a2a, #a35e3c); }
+.pn-flappy  { background: linear-gradient(135deg, #1e4a63, #2f7d9e); }
+.pn-icon {
+  width: 60rpx; height: 60rpx; border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.14); font-size: 34rpx;
+  text-align: center; line-height: 60rpx; margin-bottom: 12rpx;
+}
+.pn-name { color: #ffffff; font-size: 27rpx; font-weight: 700; }
+.pn-sub { margin-top: 4rpx; color: rgba(255, 255, 255, 0.7); font-size: 19rpx; }
+.pn-cta {
+  position: absolute; right: 18rpx; bottom: 16rpx;
+  color: rgba(255, 255, 255, 0.92); font-size: 21rpx; font-weight: 600;
+}
