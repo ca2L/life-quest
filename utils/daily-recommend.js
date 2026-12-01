@@ -54,6 +54,16 @@ function fingerprintOf(t) {
   return String(t.source_url || t.url || t.cloudPath || t.path || t.id || t.name || '').slice(0, 120)
 }
 
+/** 反复起播失败的外链（播放器写入的 health 黑名单）：本地/上云曲目不受影响 */
+function isBadSource(t) {
+  if (!t || t.source === 'local' || t.cloudPath) return false
+  try {
+    const map = (typeof wx !== 'undefined' && wx.getStorageSync && wx.getStorageSync('lifeAudioUnhealthy')) || {}
+    const key = String(t.source_url || t.url || t.file || t.id || t.name || '')
+    return (map[key] || 0) >= 2
+  } catch (e) { return false }
+}
+
 /** 真正的「本地上传」：从聊天/相册导入的音频，不含内置精选、外链、云端后台曲目 */
 function isUserUploaded(t) {
   return !!(t && t.source === 'local' && t.kind !== 'video' && !t.missing && (t.path || t.cloudPath))
@@ -187,8 +197,13 @@ async function recommend(opts, nonce) {
   const rand = mulberry32(seedOfDay(dateKey))
   const ctx = { catRank, recent, scene, rand, historyEmpty }
 
+  // 坏源降权：健康曲目在前，曾反复失败的外链排到后面（不删除，网络恢复后仍可听）
   const scoredUploaded = uploaded.map((t) => scoreTrack(t, ctx)).sort(byScore)
-  const scoredPool = pool.map((t) => scoreTrack(t, ctx)).sort(byScore)
+  const scoredPool = pool.map((t) => scoreTrack(t, ctx)).sort((a, b) => {
+    const badA = isBadSource(a.track) ? 1 : 0
+    const badB = isBadSource(b.track) ? 1 : 0
+    return badA - badB || byScore(a, b)
+  })
 
   const localReserved = Math.min(MIN_LOCAL_UPLOADS, scoredUploaded.length)
   const items = scoredUploaded.slice(0, localReserved)

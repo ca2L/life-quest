@@ -17,6 +17,7 @@
 
 const musicLib = require('./music-library')
 const playHistory = require('./play-history')
+const usage = require('./usage-stats')
 
 const STATE_KEY = 'lifeMusicState'
 
@@ -29,6 +30,14 @@ let listeners = []
 let lastTick = -1
 let playToken = 0 // 防异步签名竞态：用户快速切歌时旧结果不能覆盖新请求
 let cloudUrlExpiresAt = 0
+// 外链音源健康探测：Wikimedia 等境外 CDN 在国内时好时坏，点播后若迟迟不出声
+// 或「播几秒就 ended」，自动跳过并记入黑名单，避免用户卡在一首放不出来的歌上。
+const UNHEALTHY_KEY = 'lifeAudioUnhealthy'
+const PROBE_MS = 3500        // 3.5 秒内没有 onPlay 就判定起播失败
+const MIN_PLAY_MS = 8000     // onPlay 后不足 8 秒就 ended 判定为坏源（不是正常短曲）
+let probeTimer = null
+let playStartedAt = 0
+let probingId = ''
 
 let state = {
   trackId: '',
@@ -75,6 +84,72 @@ function toast(title) {
   }
 }
 
+// ---------- 音源健康黑名单（本机，只记指纹，不上传） ----------
+function readUnhealthy() {
+  try {
+    if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      const v = wx.getStorageSync(UNHEALTHY_KEY)
+      return v && typeof v === 'object' ? v : {}
+    }
+  } catch (e) { /* 忽略 */ }
+  return {}
+}
+function markUnhealthy(track) {
+  if (!track) return
+  const key = String(track.source_url || track.url || track.file || track.id || track.name || '')
+  if (!key) return
+  const map = readUnhealthy()
+  map[key] = (map[key] || 0) + 1
+  try {
+    if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+      wx.setStorageSync(UNHEALTHY_KEY, map)
+    }
+  } catch (e) { /* 忽略 */ }
+}
+function isUnhealthy(track) {
+  if (!track) return false
+  // 本地曲目 / 已上云曲目不参与黑名单（它们稳定）
+  if (track.source === 'local' || track.cloudPath) return false
+  const key = String(track.source_url || track.url || track.file || track.id || track.name || '')
+  return (readUnhealthy()[key] || 0) >= 2
+}
+function clearProbe() {
+  if (probeTimer) { clearTimeout(probeTimer); probeTimer = null }
+  probeTimer = null
+  probingId = ''
+  playStartedAt = 0
+}
+function startProbe(track) {
+  clearProbe()
+  probingId = track && track.id ? track.id : ''
+  playStartedAt = 0
+  probeTimer = setTimeout(() => {
+    // 3.5 秒内没有收到 onPlay → 这个源起不来
+    if (!playStartedAt && probingId) {
+      markUnhealthy(track)
+      clearProbe()
+      toast('音源响应慢，已为你切换下一首')
+      next()
+    }
+    probeTimer = null
+  }, PROBE_MS)
+}
+function onProbePlayed() {
+  if (!probingId) return
+  playStartedAt = Date.now()   // 保留起始时间，用于识别「播几秒就 ended」
+  if (probeTimer) { clearTimeout(probeTimer); probeTimer = null }
+}
+function onProbeEnded(track) {
+  const started = playStartedAt
+  clearProbe()
+  if (started && Date.now() - started < MIN_PLAY_MS) {
+    markUnhealthy(track)
+    toast('音源不可用，已为你切换下一首')
+    return true // 调用方不要再走正常 next
+  }
+  return false
+}
+
 // 惰性加载云模块：只有已上云的音源才会碰到 SDK，避免无谓依赖与初始化开销
 function cloudMusic() {
   try { return require('./cloud-music') } catch (e) { return null }
@@ -105,6 +180,7 @@ function ensureInner() {
 
   innerCtx.onPlay(() => {
     if (engine !== 'inner') return
+    onProbePlayed()
     state.playing = true
     emit()
   })
@@ -131,9 +207,14 @@ function ensureInner() {
     lastTick = tick
     emit()
   })
-  innerCtx.onEnded(() => { if (engine === 'inner') next() })
+  innerCtx.onEnded(() => {
+    if (engine !== 'inner') return
+    if (onProbeEnded(list[state.index])) return // 坏源：已标记并切换
+    next()
+  })
   innerCtx.onError(() => {
     if (engine !== 'inner') return
+    if (probingId) { markUnhealthy(list[state.index]); clearProbe() }
     state.playing = false
     emit()
     toast('这个音源播不了，可能是链接失效或格式不支持')
@@ -154,6 +235,7 @@ function ensureBackground() {
     if (typeof bgCtx.onPrev === 'function') bgCtx.onPrev(() => { if (engine === 'background') prev() })
     bgCtx.onPlay(() => {
       if (engine !== 'background') return
+      onProbePlayed()
       state.playing = true
       emit()
     })
@@ -169,7 +251,11 @@ function ensureBackground() {
       state.timeText = '0:00 / 0:00'
       emit()
     })
-    bgCtx.onEnded(() => { if (engine === 'background') next() })
+    bgCtx.onEnded(() => {
+      if (engine !== 'background') return
+      if (onProbeEnded(list[state.index])) return
+      next()
+    })
     bgCtx.onTimeUpdate(() => {
       if (engine !== 'background') return
       const cur = (bgCtx && bgCtx.currentTime) || 0
@@ -183,9 +269,10 @@ function ensureBackground() {
     })
     bgCtx.onError(() => {
       if (engine !== 'background') return
+      if (probingId) { markUnhealthy(list[state.index]); clearProbe() }
       state.playing = false
       emit()
-      toast('这个网络音源播不了，请换成可直接播放的音频直链')
+      toast('这个网络音源播不了，已为你切换下一首')
     })
   }
   return bgCtx
@@ -363,10 +450,12 @@ function playIndex(index) {
   writeStore({ lastTrackId: track.id })
   // 播放历史埋点：记录的是「发起播放」，失败重试同一首 60 秒内不重复计数
   playHistory.record(track, track.scene || '')
+  usage.recordEvent('play')
 
   if (!useCloud) {
     // 原有路径保持完全同步，无 cloudPath 时不加载云 SDK
     applyPlayback(track, localSrc, remote ? 'background' : 'inner')
+    if (remote) startProbe(track) // 只对不稳定外链做起播探测
     return
   }
 
@@ -434,6 +523,7 @@ function toggle() {
 
 function stop() {
   playToken++ // 让在途的签名请求作废
+  clearProbe()
   const c = activeCtx()
   if (c) { try { c.stop() } catch (e) { /* 忽略 */ } }
   state.playing = false
@@ -547,4 +637,6 @@ module.exports = {
   audioIndexes,
   syncFromForeground,
   canBackground,
+  isUnhealthy,
+  markUnhealthy,
 }

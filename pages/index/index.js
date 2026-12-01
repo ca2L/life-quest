@@ -90,6 +90,8 @@ Page({
     musicScenes: SCENES,
     musicSheetOpen: false,
     musicTracks: [],
+    // 我的音源：本地导入的曲目（置顶展示，用户反馈「看不到本地 3 首」）
+    myUploads: [],
     musicImportOpen: false,
     musicImportText: '',
     videoSrc: '',
@@ -811,9 +813,24 @@ Page({
   // 列表与全局播放器保持同一份数据，避免「列表删了但还在响」这类错位
   setTracks(rawList) {
     const list = this.decorateTracks(rawList)
-    this.setData({ musicTracks: list })
+    // 我的音源 = 真正从聊天/相册导入的本地曲目（不含内置精选、外链、MV），
+    // 按加入时间倒序；失效的也保留展示，让用户能看见并重新导入。
+    const mine = list
+      .map((t, i) => Object.assign({}, t, { listIndex: i }))
+      .filter((t) => t.source === 'local' && t.kind !== 'video' && !t.builtin)
+      .sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''))
+    this.setData({ musicTracks: list, myUploads: mine })
     player.setList(list)
     return list
+  },
+
+  // 置顶区播放：按 id 回到完整列表的真实索引，避免两份列表索引错位
+  playMyUpload(event) {
+    const id = event.currentTarget.dataset.id
+    const list = this.data.musicTracks || []
+    const idx = list.findIndex((t) => t.id === id)
+    if (idx < 0) return
+    this.playTrack({ currentTarget: { dataset: { idx } } })
   },
 
   loadMusicTracks() {

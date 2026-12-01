@@ -455,6 +455,26 @@
           </view>
         </view>
 
+        <!-- ===== 我的音源：本地导入曲目置顶（用户导入的 3 首在这里）===== -->
+        <view class="section-head" wx:if="{{myUploads.length}}">
+          <view class="section-title-wrap">
+            <text class="section-eyebrow">MY LIBRARY · 我的音源</text>
+            <text class="section-title">我导入的音乐</text>
+          </view>
+          <text class="section-tip">{{myUploads.length}} 首 · 置顶</text>
+        </view>
+        <view class="my-upload-list" wx:if="{{myUploads.length}}">
+          <view class="my-upload {{currentTrackName === item.name && trackPlaying ? 'playing' : ''}}"
+            wx:for="{{myUploads}}" wx:key="id" data-id="{{item.id}}" bindtap="playMyUpload">
+            <view class="mu-icon">{{item.missing ? '⚠' : '♪'}}</view>
+            <view class="mu-body">
+              <text class="mu-name">{{item.name}}</text>
+              <text class="mu-meta">{{item.missing ? '本地文件已失效 · 点此重新导入' : (item.cloudPath ? '☁ 已上云 · 息屏可播' : '本地音频 · 点击播放')}}</text>
+            </view>
+            <text class="mu-play">{{currentTrackName === item.name && trackPlaying ? '‖' : '▶'}}</text>
+          </view>
+        </view>
+
         <!-- ===== 每日推荐：按播放历史 + 当前场景挑 5 首 ===== -->
         <view class="section-head">
           <view class="section-title-wrap">

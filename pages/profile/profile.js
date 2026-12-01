@@ -3,6 +3,9 @@ const {
 } = require('../../utils/store')
 const { calcStreak, buildBadges, LEVEL_TITLES } = require('../../utils/gamification')
 const bookshelf = require('../../utils/bookshelf')
+const usage = require('../../utils/usage-stats')
+const flomo = require('../../utils/flomo')
+const playHistory = require('../../utils/play-history')
 
 const AGE_PRESETS = [60, 80, 90, 100]
 const MAX_LEVEL = LEVEL_TITLES.length
@@ -32,6 +35,13 @@ Page({
     saveError: '',
     userEmail: '',
     booksReadCount: 0,
+    // 使用看板（本机埋点）
+    usageBoard: null,
+    notesCount: 0,
+    notesChars: 0,
+    playCount: 0,
+    topCategory: '',
+    maxBar: 1,
   },
 
   onLoad() {
@@ -45,6 +55,31 @@ Page({
     try {
       this.setData({ booksReadCount: bookshelf.statsOf(bookshelf.loadBooks()).readCount })
     } catch (e) { /* 书架数据不可用时不影响我的页 */ }
+    this.loadUsageBoard()
+  },
+
+  // 使用看板：时长埋点 + 随笔 / 播放 / 偏好，全部来自本机，不联网
+  loadUsageBoard() {
+    try {
+      const board = usage.dashboard()
+      const noteStats = flomo.stats()
+      const playSummary = playHistory.summary()
+      const catTop = playHistory.categoryTop(1)
+      const last7 = (board.last7 || []).map((d) => Object.assign({}, d, {
+        height: Math.max(4, Math.round((d.seconds / (board.today || 1)) * 100)),
+      }))
+      // 柱高按近 7 天最大值归一，避免某天暴涨压扁其它天
+      const maxSec = Math.max(1, ...(board.last7 || []).map((d) => d.seconds))
+      last7.forEach((d) => { d.height = Math.max(6, Math.round((d.seconds / maxSec) * 100)) })
+      this.setData({
+        usageBoard: Object.assign({}, board, { last7 }),
+        notesCount: noteStats.total,
+        notesChars: noteStats.chars,
+        playCount: playSummary.total,
+        topCategory: catTop.length ? catTop[0].category : '',
+        maxBar: maxSec,
+      })
+    } catch (e) { /* 埋点数据不可用时看板留空，不影响其它模块 */ }
   },
 
   async restore() {

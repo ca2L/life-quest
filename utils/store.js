@@ -238,6 +238,8 @@ async function checkInQuest(quest) {
     note: '',
   })
   const recordError = recorded && recorded.error
+  // 使用埋点：一次有效打卡（本机，不联网）
+  try { require('./usage-stats').recordEvent('checkin') } catch (e) { /* 忽略 */ }
 
   let claim = null
   if (isDone && quest.status !== 'done') {

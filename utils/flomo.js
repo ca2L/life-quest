@@ -82,6 +82,8 @@ function add(input) {
   const list = all()
   list.unshift(note)
   saveList(list)
+  // 使用埋点：记一条「写随笔」行为（本机，不联网）
+  try { require('./usage-stats').recordEvent('note') } catch (e) { /* 忽略 */ }
   return decorate(note)
 }
 

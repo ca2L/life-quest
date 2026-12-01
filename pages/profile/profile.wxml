@@ -39,6 +39,43 @@
       <text>{{loadError}}（点击重试）</text>
     </view>
 
+    <!-- ===== 使用看板：参考微信读书「阅读时长」===== -->
+    <view class="section-head" wx:if="{{usageBoard}}">
+      <text class="section-title">使用看板</text>
+      <text class="section-tip">本机记录 · 实时</text>
+    </view>
+    <view class="usage-board" wx:if="{{usageBoard}}">
+      <view class="ub-hero">
+        <view class="ub-hero-main">
+          <text class="ub-kicker">TIME WELL SPENT · 累计使用</text>
+          <text class="ub-big">{{usageBoard.totalText}}</text>
+          <text class="ub-sub">本月 {{usageBoard.monthText}} · 今日 {{usageBoard.todayText}}</text>
+        </view>
+        <view class="ub-rank">
+          <text class="ubr-num">{{usageBoard.streak}}</text>
+          <text class="ubr-lab">天连续</text>
+        </view>
+      </view>
+
+      <!-- 近 7 天时长柱图 -->
+      <view class="ub-chart">
+        <view class="ubc-col" wx:for="{{usageBoard.last7}}" wx:key="date">
+          <view class="ubc-track"><view class="ubc-fill" style="height: {{item.height}}%"></view></view>
+          <text class="ubc-label">{{item.label}}</text>
+        </view>
+      </view>
+
+      <!-- 四个数据格 -->
+      <view class="ub-grid">
+        <view class="ub-cell"><text class="ubc-num">{{usageBoard.activeDays}}</text><text class="ubc-name">活跃天数</text></view>
+        <view class="ub-cell"><text class="ubc-num">{{notesCount}}</text><text class="ubc-name">随笔条数</text></view>
+        <view class="ub-cell"><text class="ubc-num">{{playCount}}</text><text class="ubc-name">播放次数</text></view>
+        <view class="ub-cell"><text class="ubc-num">{{booksReadCount}}</text><text class="ubc-name">已读书籍</text></view>
+      </view>
+      <view class="ub-foot" wx:if="{{topCategory}}">常听分类：{{topCategory}} · 已写 {{notesChars}} 字 · 最佳连击 {{usageBoard.bestStreak}} 天</view>
+      <view class="ub-foot" wx:else>开始听歌或写随笔，看板会慢慢长出你的使用画像</view>
+    </view>
+
     <view class="section-head">
       <text class="section-title">成就徽章</text>
       <text class="section-tip">{{badges.unlockedCount}} / {{badges.total}} 已解锁</text>
