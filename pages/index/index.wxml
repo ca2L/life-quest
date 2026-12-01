@@ -48,6 +48,9 @@
       <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="onTabTap">
         <text class="tab-label">音乐</text>
       </view>
+      <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="onTabTap">
+        <text class="tab-label">游戏</text>
+      </view>
     </view>
 
     <!-- 三个 tab 共用一个 scroll-view：不再用 swiper，彻底规避 swiper 高度塌陷与底部空白 -->
@@ -474,12 +477,106 @@
         <view class="open-sheet-btn" bindtap="openMusic">打开完整音乐面板（导入音源 / 后台播放设置）→</view>
 
         </view>
+
+        <view wx:elif="{{activeTab === 3}}" class="tab-pane game-tab">
+
+          <!-- ===== 人生游戏库 · awesome-fable-5.2 ===== -->
+          <view class="section-head">
+            <view class="section-title-wrap">
+              <text class="section-eyebrow">LIFE ARCADE · PLAYABLE WORKS</text>
+              <text class="section-title">人生游戏厅</text>
+            </view>
+            <text class="section-badge">{{gameStats.total}} 款 · {{gameStats.categories}} 类</text>
+          </view>
+          <text class="guide-intro">来自 CC0 开源项目 awesome-fable-5.2：128 款用 Claude 生成、打开即玩的网页小游戏，按热度排序。点卡片看简介与 GIF 预览，复制链接到浏览器即可开玩。</text>
+
+          <!-- 随机一款：分类内随机抽 -->
+          <view class="game-hero" bindtap="randomGame">
+            <view class="gh-icon">🎲</view>
+            <view class="gh-body">
+              <text class="gh-eyebrow">RANDOM PLAY · 手气不错</text>
+              <text class="gh-title">随机开一款</text>
+              <text class="gh-sub">在当前分类里抽一个，马上开玩</text>
+            </view>
+            <text class="gh-arrow">→</text>
+          </view>
+
+          <!-- 搜索 -->
+          <view class="game-search">
+            <text class="gs-icon">⌕</text>
+            <input class="gs-input" type="text" value="{{gameKeyword}}" bindinput="onGameSearch" placeholder="搜游戏名 / 玩法 / 作者" placeholder-class="gs-ph" confirm-type="search" />
+            <text wx:if="{{gameKeyword}}" class="gs-clear" catchtap="clearGameSearch">×</text>
+          </view>
+
+          <!-- 分类筛选 -->
+          <scroll-view scroll-x class="game-filter-row" enhanced show-scrollbar="{{false}}">
+            <view class="game-filter-chip {{item.key === gameFilter ? 'active' : ''}}"
+              wx:for="{{gameCategories}}" wx:key="key"
+              data-key="{{item.key}}" catchtap="onGameFilter">
+              <text>{{item.emoji}} {{item.name}}</text>
+              <text class="gfc-count">{{item.count}}</text>
+            </view>
+          </scroll-view>
+
+          <text class="game-result-note">{{gameList.length}} 款游戏 · 按热度排序</text>
+
+          <!-- 游戏卡片列表 -->
+          <view class="game-grid">
+            <view class="game-card tint-{{item.tint}}" wx:for="{{gameList}}" wx:key="id"
+              data-id="{{item.id}}" bindtap="openGame">
+              <view class="gc2-top">
+                <view class="gc2-icon">{{item.emoji}}</view>
+                <text class="gc2-cat">{{item.categoryName}}</text>
+              </view>
+              <text class="gc2-name">{{item.name}}</text>
+              <text class="gc2-desc">{{item.desc || '一款可以在浏览器里直接打开的创意小游戏。'}}</text>
+              <view class="gc2-foot">
+                <text class="gc2-author">{{item.author || '@fable'}}</text>
+                <text class="gc2-likes">♥ {{item.likesText || '—'}}</text>
+              </view>
+            </view>
+          </view>
+          <view wx:if="{{!gameList.length}}" class="ms-empty">没有匹配的游戏，换个关键词或分类试试。</view>
+
+          <view class="game-source-note">数据来自 github.com/fengyiqicoder/awesome-fable-5.2 · CC0-1.0 · 版权归各创作者所有</view>
+        </view>
       </scroll-view>
     </view>
 
     <!-- 底部播放停靠条：放进 flex 布局而非 fixed 浮层，内容区自然避开，不再遮挡卡片 -->
     <view class="dock-slot">
       <mini-player docked="{{true}}" hidden="{{musicSheetOpen || guideContentOpen || guideSheetOpen || renameOpen || !!videoSrc || !!walkCard}}" bind:openmusic="onMiniPlayerOpen" />
+    </view>
+
+    <!-- 游戏详情：CC0 开源作品，链接走「复制 → 浏览器打开」 -->
+    <view wx:if="{{gameSheetOpen && activeGame}}" class="game-detail-mask" bindtap="closeGame">
+      <view class="game-detail-sheet" catchtap="noop">
+        <view class="gds-handle"></view>
+        <view class="gds-head">
+          <view class="gds-icon tint-{{activeGame.tint}}">{{activeGame.emoji}}</view>
+          <view class="gds-head-text">
+            <text class="gds-eyebrow">{{activeGame.categoryName}} · ♥ {{activeGame.likesText}}</text>
+            <text class="gds-title">{{activeGame.name}}</text>
+            <text class="gds-author">{{activeGame.author || '@fable'}}</text>
+          </view>
+          <text class="gds-close" catchtap="closeGame">×</text>
+        </view>
+        <scroll-view scroll-y class="gds-body">
+          <text class="gds-desc">{{activeGame.desc || '一款可以在浏览器里直接打开的创意小游戏。'}}</text>
+          <view wx:if="{{activeGame.gif}}" class="gds-preview">
+            <image class="gds-gif" src="{{activeGame.gif}}" mode="widthFix" lazy-load />
+            <text class="gds-preview-note">动图预览 · 加载失败不影响游戏本身</text>
+          </view>
+          <text class="gds-note">小程序个人主体不支持直接打开外部网页，请复制链接到浏览器体验。作品版权归原作者所有，本模块仅作索引。</text>
+          <view class="gds-actions">
+            <view class="gds-btn primary" data-type="url" catchtap="copyGameLink">复制作品链接 · 去开玩</view>
+            <view wx:if="{{activeGame.video}}" class="gds-btn" data-type="video" catchtap="copyGameLink">▶ 视频演示</view>
+            <view wx:if="{{activeGame.prompt}}" class="gds-btn" data-type="prompt" catchtap="copyGameLink">✨ 获取 Prompt</view>
+            <view wx:if="{{activeGame.source}}" class="gds-btn" data-type="source" catchtap="copyGameLink">源码链接</view>
+            <view class="gds-btn ghost" data-type="repo" catchtap="copyGameLink">开源仓库</view>
+          </view>
+        </scroll-view>
+      </view>
     </view>
 
     <!-- 卡片阅读器：固定 rpx 高度，避免真机 vh 重算漂移（备用入口） -->

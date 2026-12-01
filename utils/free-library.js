@@ -27,10 +27,12 @@ const SCENE_GENRES = {
   workout: ['electronic', 'dance', 'rock'],
   calm: ['piano', 'ambient', 'classical'],
   cook: ['jazz', 'lounge', 'soul'],
-  // 以下三组为新增曲库：乡村 / 主机游戏 BGM / 塞尔达风格管弦致敬
+  // 扩展曲库：乡村 / 主机游戏 BGM / 塞尔达风格管弦致敬 / 古典 / 爵士
   country: ['country', 'folk', 'americana'],
   gaming: ['soundtrack', 'videogame', 'chiptune', 'electronic', 'arcade', 'orchestral', 'epic'],
   zelda: ['orchestral', 'soundtrack', 'classical', 'epic'],
+  classical: ['classical', 'piano', 'orchestral', 'baroque', 'chamber'],
+  jazz: ['jazz', 'swing', 'blues', 'ragtime', 'dixieland', 'lounge'],
 }
 
 function hasKey() {
@@ -101,7 +103,7 @@ function rowOf(track) {
     source_url: track.url || '',
     size_bytes: 0,
     duration_sec: Number(track.duration) || 0,
-    tags: LIB_TAG,
+    tags: [LIB_TAG, track.genre || track.scene].filter(Boolean).join(','),
     enabled: true,
   }
 }

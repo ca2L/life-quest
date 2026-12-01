@@ -18,6 +18,8 @@ const contentSync = require('../../utils/content-sync')
 const freeLibrary = require('../../utils/free-library')
 const dailyRecommend = require('../../utils/daily-recommend')
 const randomWalk = require('../../utils/random-walk')
+// 人生游戏库：awesome-fable-5.2 的 128 款开源小游戏，数据全量内置、离线可用
+const fableGames = require('../../utils/fable-games')
 
 // 每日快捷指令：张潇雨随机漫步日历（iOS 快捷指令，小程序只能复制链接唤起）
 const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/970bdef001e046f2a4ea697846331d17'
@@ -116,7 +118,16 @@ Page({
       { key: 'main', label: '主线' },
       { key: 'books', label: '书架' },
       { key: 'music', label: '音乐' },
+      { key: 'games', label: '游戏' },
     ],
+    // 人生游戏库（与书架 / 音乐并列）
+    gameCategories: fableGames.categories,
+    gameFilter: 'all',
+    gameKeyword: '',
+    gameList: [],
+    gameStats: fableGames.stats(),
+    gameSheetOpen: false,
+    activeGame: null,
     // 每日推荐
     recommendItems: [],
     recommendNote: '',
@@ -140,6 +151,8 @@ Page({
   onLoad() {
     this.restoreMusicState()
     this.loadDailyPicks()
+    // 游戏库：一次取全量，筛选/搜索在本地做，不产生网络请求
+    this.setData({ gameList: fableGames.all() })
     this.setData({ walkCount: randomWalk.count() })
     this.loadContinueReading()
     // 订阅全局播放器：页面只负责把状态画出来，真正的播放在模块单例里
@@ -815,6 +828,8 @@ Page({
         if (freeLibrary.hasKey()) note = '按你的播放历史与当前场景挑选 · 每天不同'
         else note = '按播放历史从本机与云端曲库挑选（接入免费曲库：在 utils/free-library.js 填入 Jamendo client_id）'
       }
+      const uploadedCount = (res.items || []).filter((it) => it.localUpload).length
+      if (uploadedCount) note += (note ? ' · ' : '') + '本地上传保底 ' + uploadedCount + ' 首'
       this.setData({ recommendItems: items, recommendNote: note, recommendLoading: false })
     }).catch((e) => {
       this.setData({ recommendItems: [], recommendNote: '推荐暂不可用：' + ((e && e.message) || ''), recommendLoading: false })
@@ -842,6 +857,13 @@ Page({
         source: 'local', kind: 'audio', path: '', url: '',
         cloudPath: t.cloudPath || t.cloud_path, category: t.category || '',
         scene: this.data.musicSceneKey || '', size: 0,
+      }
+    }
+    if (t.path) {
+      return {
+        id: t.id || 'rec' + Date.now(), name: t.name || t.title || '推荐曲目',
+        source: 'local', kind: t.kind || 'audio', path: t.path, url: '', cloudPath: '',
+        category: t.category || '', scene: this.data.musicSceneKey || '', size: Number(t.size) || 0,
       }
     }
     return null
@@ -907,7 +929,7 @@ Page({
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return
     const cur = this.data.activeTab
     const next = dx < 0 ? cur + 1 : cur - 1
-    if (next < 0 || next > 2) return
+    if (next < 0 || next > 3) return
     this.setData({ activeTab: next })
   },
 
@@ -1327,6 +1349,79 @@ Page({
 
   closeGuide() {
     this.setData({ guideSheetOpen: false })
+  },
+
+  // ===== 人生游戏库 · 与书架 / 音乐并列 =====
+  onGameFilter(event) {
+    const key = event.currentTarget.dataset.key || 'all'
+    const list = fableGames.search(this.data.gameKeyword, key)
+    this.setData({ gameFilter: key, gameList: list })
+  },
+
+  onGameSearch(event) {
+    const keyword = (event.detail.value || '').trim()
+    const list = fableGames.search(keyword, this.data.gameFilter)
+    this.setData({ gameKeyword: keyword, gameList: list })
+  },
+
+  clearGameSearch() {
+    const list = fableGames.search('', this.data.gameFilter)
+    this.setData({ gameKeyword: '', gameList: list })
+  },
+
+  randomGame() {
+    const game = fableGames.randomOne(this.data.gameFilter)
+    if (!game) {
+      if (typeof wx !== 'undefined' && wx.showToast) wx.showToast({ title: '这个分类暂时没有游戏', icon: 'none' })
+      return
+    }
+    this.setData({ activeGame: game, gameSheetOpen: true })
+  },
+
+  openGame(event) {
+    const id = Number(event.currentTarget.dataset.id)
+    const game = fableGames.byId(id)
+    if (!game) return
+    this.setData({ activeGame: game, gameSheetOpen: true })
+  },
+
+  closeGame() {
+    this.setData({ gameSheetOpen: false })
+  },
+
+  // 游戏外链统一走「复制 → 浏览器打开」：个人主体小程序不支持 web-view。
+  copyGameLink(event) {
+    const type = (event && event.currentTarget && event.currentTarget.dataset.type) || 'url'
+    const game = this.data.activeGame
+    if (!game) return
+    const URLS = {
+      url: game.url,
+      video: game.video,
+      prompt: game.prompt,
+      source: game.source,
+      repo: 'https://github.com/fengyiqicoder/awesome-fable-5.2',
+    }
+    const url = URLS[type]
+    const labels = { url: '作品链接', video: '视频链接', prompt: 'Prompt 链接', source: '源码链接', repo: '仓库链接' }
+    if (!url) return
+    const fallback = () => {
+      if (typeof wx !== 'undefined' && wx.showModal) {
+        wx.showModal({ title: labels[type] || '链接', content: url, showCancel: false, confirmText: '知道了' })
+      }
+    }
+    if (typeof wx !== 'undefined' && typeof wx.setClipboardData === 'function') {
+      wx.setClipboardData({
+        data: url,
+        success: () => {
+          if (typeof wx.showToast === 'function') {
+            wx.showToast({ title: labels[type] + '已复制，去浏览器打开', icon: 'none', duration: 2200 })
+          }
+        },
+        fail: fallback,
+      })
+    } else {
+      fallback()
+    }
   },
 
   // 阻止弹层内容区的点击冒泡到遮罩（遮罩点击会关闭）

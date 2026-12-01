@@ -88,6 +88,16 @@ const SCENES = [
     track: '去海拉鲁散个步',
     tip: '像林克一样：地图先点亮一格，再走下一格。',
   },
+  {
+    key: 'classical', icon: '🎻', name: '古典', genre: 'Classical / Piano / Orchestral',
+    track: '给主线配一首奏鸣曲',
+    tip: '把最难的任务放在第一乐章，后面自然进入行板。',
+  },
+  {
+    key: 'jazz', icon: '🎷', name: '爵士', genre: 'Jazz / Swing / Blues',
+    track: '给支线来一段即兴',
+    tip: '计划留半拍空白，临时任务来了也能接住。',
+  },
 ]
 
 function sceneOf(key) {
