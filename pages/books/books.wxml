@@ -17,6 +17,26 @@
     </view>
   </view>
 
+  <!-- 微信读书同步：Key 只存本机，手动点同步才拉数据 -->
+  <view class="wr-card">
+    <view class="wr-head">
+      <view class="wr-badge">W</view>
+      <view class="wr-info">
+        <text class="wr-title">微信读书</text>
+        <text class="wr-sub">{{weread.statusText}}</text>
+      </view>
+      <view wx:if="{{weread.bound}}" class="wr-btn {{weread.syncing ? 'busy' : ''}}" bindtap="syncWeread">{{weread.syncing ? '同步中' : '同步'}}</view>
+      <view wx:else class="wr-btn ghost" bindtap="openWereadKey">绑定</view>
+    </view>
+    <view wx:if="{{weread.result}}" class="wr-line ok">{{weread.result}}</view>
+    <view wx:if="{{weread.error}}" class="wr-line err">{{weread.error}}</view>
+    <view wx:if="{{weread.bound}}" class="wr-links">
+      <text class="wr-link" bindtap="importWereadHighlights">导入划线到随笔</text>
+      <text class="wr-link" bindtap="openWereadKey">更换 Key</text>
+      <text class="wr-link danger" bindtap="clearWereadKey">解绑</text>
+    </view>
+  </view>
+
   <!-- 微信读书式概览：所有数字都由已录入的书算出，无记录就显示 0 -->
   <view class="stat-card">
     <view class="sc-item"><text class="sc-num">{{stats.readCount}}</text><text class="sc-label">已读</text></view>
@@ -254,6 +274,39 @@
       <view class="gs-actions">
         <view class="gs-cancel" catchtap="closeGoal">取消</view>
         <view class="gs-ok" catchtap="saveGoal">保存</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 微信读书 Key：只存这台手机，不上传、不写进代码 -->
+  <view wx:if="{{wereadKeyOpen}}" class="modal-mask" bindtap="closeWereadKey">
+    <view class="form-sheet" style="{{sheetStyle}}" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="form-head">
+        <text class="form-title">绑定微信读书</text>
+        <text class="form-close" catchtap="closeWereadKey">✕</text>
+      </view>
+      <scroll-view scroll-y class="form-body">
+        <view class="field">
+          <text class="field-label">怎么拿到 Key</text>
+          <text class="wr-step">1 · 浏览器打开 weread.qq.com/r/weread-skills</text>
+          <text class="wr-step">2 · 用微信读书 App 扫码登录</text>
+          <text class="wr-step">3 · 复制 wrk- 开头的那串 Key</text>
+        </view>
+        <view class="field">
+          <text class="field-label">粘贴 Key</text>
+          <input class="field-input" password value="{{wereadKeyInput}}" bindinput="onWereadKeyInput" placeholder="wrk-xxxxxxxx" />
+          <text class="field-hint">Key 只存在这台手机上，不会上传，也不会写进代码。换手机要重新粘贴。</text>
+        </view>
+        <view wx:if="{{weread.error}}" class="import-hint">{{weread.error}}</view>
+        <view class="field">
+          <text class="field-hint">首次使用需在小程序后台把 i.weread.qq.com 加进 request 合法域名，否则体验版会报网络错误。</text>
+        </view>
+        <view class="form-pad"></view>
+      </scroll-view>
+      <view class="form-footer">
+        <view class="btn-cancel" catchtap="closeWereadKey">取消</view>
+        <view class="btn-save" catchtap="saveWereadKey">保存并验证</view>
       </view>
     </view>
   </view>

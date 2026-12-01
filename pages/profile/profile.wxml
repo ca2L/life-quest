@@ -76,6 +76,24 @@
       <view class="ub-foot" wx:else>开始听歌或写随笔，看板会慢慢长出你的使用画像</view>
     </view>
 
+    <!-- 微信读书：真实阅读时长，绑定并同步后才有数据 -->
+    <view class="wrb-card" wx:if="{{wereadBoard}}">
+      <view class="wrb-head">
+        <view class="wrb-badge">W</view>
+        <view class="wrb-title-wrap">
+          <text class="wrb-title">微信读书</text>
+          <text class="wrb-sub">{{wereadBoard.syncedText}}</text>
+        </view>
+      </view>
+      <view class="wrb-row">
+        <view class="wrb-cell"><text class="wrb-num">{{wereadBoard.totalHours}}</text><text class="wrb-name">累计小时</text></view>
+        <view class="wrb-cell"><text class="wrb-num">{{wereadBoard.monthHours}}</text><text class="wrb-name">本月小时</text></view>
+        <view class="wrb-cell"><text class="wrb-num">{{wereadBoard.readDays}}</text><text class="wrb-name">阅读天数</text></view>
+        <view class="wrb-cell"><text class="wrb-num">{{wereadBoard.monthDays}}</text><text class="wrb-name">本月天数</text></view>
+      </view>
+      <view class="wrb-foot" wx:if="{{wereadBoard.preferText}}">{{wereadBoard.preferText}}</view>
+    </view>
+
     <view class="section-head">
       <text class="section-title">成就徽章</text>
       <text class="section-tip">{{badges.unlockedCount}} / {{badges.total}} 已解锁</text>

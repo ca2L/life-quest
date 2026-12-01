@@ -4,6 +4,7 @@ const {
 const { calcStreak, buildBadges, LEVEL_TITLES } = require('../../utils/gamification')
 const bookshelf = require('../../utils/bookshelf')
 const usage = require('../../utils/usage-stats')
+const weread = require('../../utils/weread')
 const flomo = require('../../utils/flomo')
 const playHistory = require('../../utils/play-history')
 
@@ -42,6 +43,8 @@ Page({
     playCount: 0,
     topCategory: '',
     maxBar: 1,
+    // 微信读书阅读数据（同步后才有）
+    wereadBoard: null,
   },
 
   onLoad() {
@@ -56,6 +59,31 @@ Page({
       this.setData({ booksReadCount: bookshelf.statsOf(bookshelf.loadBooks()).readCount })
     } catch (e) { /* 书架数据不可用时不影响我的页 */ }
     this.loadUsageBoard()
+    this.loadWereadBoard()
+  },
+
+  // 微信读书真实阅读数据：只有绑定并同步过才显示，不虚构
+  loadWereadBoard() {
+    try {
+      const rs = weread.getReadStats()
+      if (!rs) { this.setData({ wereadBoard: null }); return }
+      const cats = (rs.preferCategory || []).map((c) => c.title).filter(Boolean)
+      const parts = []
+      if (cats.length) parts.push('偏好 ' + cats.slice(0, 3).join(' · '))
+      if (rs.preferTimeWord) parts.push(rs.preferTimeWord)
+      this.setData({
+        wereadBoard: {
+          totalHours: (Number(rs.totalSeconds || 0) / 3600).toFixed(1),
+          monthHours: (Number(rs.monthSeconds || 0) / 3600).toFixed(1),
+          readDays: Number(rs.readDays || 0),
+          monthDays: Number(rs.monthDays || 0),
+          syncedText: weread.fmtSyncTime(rs.updatedAt) + ' 同步',
+          preferText: parts.join(' · '),
+        },
+      })
+    } catch (e) {
+      this.setData({ wereadBoard: null })
+    }
   },
 
   // 使用看板：时长埋点 + 随笔 / 播放 / 偏好，全部来自本机，不联网

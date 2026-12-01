@@ -1,5 +1,6 @@
 const bs = require('../../utils/bookshelf')
 const pdfLib = require('../../utils/pdf-library')
+const weread = require('../../utils/weread')
 
 const STATUS_TABS = [{ key: 'all', label: '全部', icon: '📚' }].concat(bs.STATUSES)
 const COVER_COLORS = ['#6f5ce8', '#e879a8', '#2f9e8f', '#f5a623', '#ff7b6b', '#5aa9e6', '#8a6cd1']
@@ -83,6 +84,16 @@ Page({
     goalTitle: '还没设定年度阅读目标',
     goalSub: '目标只是给自己的一个刻度，不设也不影响记录',
     ratingFoot: '还没有评分记录 · 评分只影响你自己的书架，不参与任何排名',
+    // 微信读书同步：Key 只存在本机，手动点同步才拉数据
+    weread: {
+      bound: false,
+      statusText: '未绑定',
+      syncing: false,
+      result: '',
+      error: '',
+    },
+    wereadKeyOpen: false,
+    wereadKeyInput: '',
   },
 
   onLoad() {
@@ -92,6 +103,114 @@ Page({
 
   onShow() {
     if (this.data.books.length || this.data.showForm) this.reload()
+    this.refreshWeread()
+  },
+
+  // ===== 微信读书同步 =====
+  refreshWeread() {
+    this.setData({
+      'weread.bound': weread.hasKey(),
+      'weread.statusText': weread.statusText(),
+    })
+  },
+
+  openWereadKey() {
+    this.setData({ wereadKeyOpen: true, wereadKeyInput: '', 'weread.error': '' })
+  },
+
+  closeWereadKey() {
+    this.setData({ wereadKeyOpen: false, wereadKeyInput: '' })
+  },
+
+  onWereadKeyInput(event) {
+    this.setData({ wereadKeyInput: event.detail.value, 'weread.error': '' })
+  },
+
+  async saveWereadKey() {
+    try {
+      weread.setKey(this.data.wereadKeyInput)
+    } catch (e) {
+      this.setData({ 'weread.error': (e && e.friendly) || 'Key 格式不对' })
+      return
+    }
+    wx.showLoading({ title: '验证中', mask: true })
+    try {
+      await weread.ping()
+      wx.hideLoading()
+      this.setData({
+        wereadKeyOpen: false,
+        wereadKeyInput: '',
+        'weread.bound': true,
+        'weread.statusText': weread.statusText(),
+        'weread.error': '',
+        'weread.result': '绑定成功，点「同步」把书架拉过来',
+      })
+    } catch (e) {
+      wx.hideLoading()
+      weread.clearKey()
+      this.setData({ 'weread.error': (e && e.friendly) || 'Key 验证失败，请重新获取' })
+    }
+  },
+
+  async syncWeread() {
+    if (this.data.weread.syncing) return
+    this.setData({ 'weread.syncing': true, 'weread.result': '', 'weread.error': '' })
+    try {
+      const r = await weread.sync()
+      let extra = ''
+      try {
+        const s = await weread.syncReadStats()
+        if (s && s.totalSeconds) extra = ' · 累计阅读 ' + Math.round(s.totalSeconds / 3600) + ' 小时'
+      } catch (e) { /* 统计失败不影响书目同步 */ }
+      this.reload()
+      this.setData({
+        'weread.syncing': false,
+        'weread.statusText': weread.statusText(),
+        'weread.result': '新增 ' + r.added + ' 本，更新 ' + r.updated + ' 本' + extra
+          + (r.notebookError ? '（' + r.notebookError + '）' : ''),
+      })
+    } catch (e) {
+      this.setData({
+        'weread.syncing': false,
+        'weread.error': (e && e.friendly) || '同步失败，稍后再试',
+      })
+    }
+  },
+
+  async importWereadHighlights() {
+    if (this.data.weread.syncing) return
+    this.setData({ 'weread.syncing': true, 'weread.result': '', 'weread.error': '' })
+    try {
+      const r = await weread.highlightsToNotes({ maxBooks: 5, perBook: 20 })
+      this.setData({
+        'weread.syncing': false,
+        'weread.result': r.notes
+          ? '已把 ' + r.books + ' 本书的 ' + r.notes + ' 条划线写进随笔'
+          : '这些书还没有划线，或者之前已经导入过了',
+      })
+    } catch (e) {
+      this.setData({
+        'weread.syncing': false,
+        'weread.error': (e && e.friendly) || '划线导入失败',
+      })
+    }
+  },
+
+  clearWereadKey() {
+    wx.showModal({
+      title: '解绑微信读书',
+      content: '已同步的书会留在书架里，只是不再更新。确定解绑吗？',
+      success: (res) => {
+        if (!res.confirm) return
+        weread.clearKey()
+        this.setData({
+          'weread.bound': false,
+          'weread.statusText': '未绑定',
+          'weread.result': '',
+          'weread.error': '',
+        })
+      },
+    })
   },
 
   reload() {

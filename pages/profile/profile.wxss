@@ -218,3 +218,16 @@
 .ubc-num { color: #2a2740; font-size: 32rpx; font-weight: 700; }
 .ubc-name { color: #9a94b8; font-size: 18rpx; }
 .ub-foot { padding: 0 28rpx 24rpx; color: #9a94b8; font-size: 20rpx; text-align: center; }
+
+/* ===== 微信读书阅读数据 ===== */
+.wrb-card { margin-top: 18rpx; padding: 26rpx; border-radius: 24rpx; background: #fff; box-shadow: 0 6rpx 20rpx rgba(26, 22, 51, 0.05); }
+.wrb-head { display: flex; align-items: center; }
+.wrb-badge { width: 52rpx; height: 52rpx; border-radius: 16rpx; background: #07c160; color: #fff; font-size: 26rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.wrb-title-wrap { display: flex; flex-direction: column; margin-left: 16rpx; }
+.wrb-title { color: #1a1633; font-size: 27rpx; font-weight: 700; }
+.wrb-sub { color: #a09ab8; font-size: 20rpx; margin-top: 4rpx; }
+.wrb-row { display: flex; margin-top: 22rpx; }
+.wrb-cell { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.wrb-num { color: #0d9c4d; font-size: 34rpx; font-weight: 800; }
+.wrb-name { color: #a09ab8; font-size: 20rpx; margin-top: 6rpx; }
+.wrb-foot { margin-top: 20rpx; color: #7d769b; font-size: 21rpx; line-height: 1.6; }

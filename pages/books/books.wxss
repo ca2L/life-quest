@@ -145,3 +145,21 @@
 }
 .it-line.pdf-line { margin-top: 6rpx; color: #2f9e8f; font-weight: 600; }
 .hero-actions .hero-add { margin-left: 12rpx; }
+
+/* ===== 微信读书同步卡 ===== */
+.wr-card { margin: 0 0 18rpx; padding: 24rpx 26rpx; border-radius: 24rpx; background: #fff; box-shadow: 0 6rpx 20rpx rgba(26, 22, 51, 0.05); }
+.wr-head { display: flex; align-items: center; }
+.wr-badge { width: 56rpx; height: 56rpx; border-radius: 18rpx; background: #07c160; color: #fff; font-size: 28rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.wr-info { flex: 1; min-width: 0; display: flex; flex-direction: column; margin-left: 18rpx; }
+.wr-title { color: #1a1633; font-size: 28rpx; font-weight: 700; }
+.wr-sub { color: #a09ab8; font-size: 21rpx; margin-top: 4rpx; }
+.wr-btn { flex-shrink: 0; padding: 12rpx 28rpx; border-radius: 999rpx; background: #07c160; color: #fff; font-size: 23rpx; font-weight: 600; }
+.wr-btn.ghost { background: #eaf7ef; color: #0d9c4d; }
+.wr-btn.busy { background: #c9e9d6; color: #ffffff; }
+.wr-line { margin-top: 16rpx; padding: 14rpx 18rpx; border-radius: 14rpx; font-size: 21rpx; line-height: 1.5; }
+.wr-line.ok { background: #eaf7ef; color: #0d7a3e; }
+.wr-line.err { background: #fdecec; color: #c0392b; }
+.wr-links { display: flex; flex-wrap: wrap; gap: 20rpx; margin-top: 18rpx; }
+.wr-link { color: #6f5ce8; font-size: 22rpx; }
+.wr-link.danger { color: #c0392b; }
+.wr-step { display: block; color: #4a4664; font-size: 22rpx; line-height: 1.9; }

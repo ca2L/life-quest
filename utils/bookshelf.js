@@ -95,7 +95,12 @@ function normalize(b) {
     minutes,
     progress,
     tags: Array.isArray(b.tags) ? b.tags.map((t) => clean(t, 24)).filter(Boolean).slice(0, 8) : [],
-    source: b.source === 'import' ? 'import' : (b.source === 'pdf' ? 'pdf' : 'manual'),
+    source: b.source === 'import' ? 'import' : (b.source === 'pdf' ? 'pdf' : (b.source === 'weread' ? 'weread' : 'manual')),
+    // 微信读书同步来的书：记住 bookId 用于去重与回链，readUpdateTime 是最近阅读时间
+    wereadBookId: clean(b.wereadBookId, 60),
+    wereadAlbumId: clean(b.wereadAlbumId, 60),
+    readUpdateTime: Math.max(0, Math.round(num(b.readUpdateTime, 0))),
+    readerLink: clean(b.readerLink, 500),
     // PDF 期刊：本地持久文件路径与元信息（normalize 必须保留，否则读写会丢）
     fileType: b.fileType === 'pdf' ? 'pdf' : '',
     filePath: clean(b.filePath, 500),
