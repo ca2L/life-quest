@@ -89,9 +89,9 @@
       <!-- 视频 -->
       <view class="nc-videos" wx:if="{{item.videos.length}}">
         <view class="nc-video" wx:for="{{item.videos}}" wx:for-item="m" wx:key="id"
-          data-path="{{m.path}}" catchtap="openAudio">
+          data-path="{{m.path}}" data-name="{{m.name}}" catchtap="openVideo">
           <view class="nv-play">▶</view>
-          <text class="nv-label">视频 · {{m.sizeText || ''}}</text>
+          <text class="nv-label">视频 · {{m.name || ''}}</text>
         </view>
       </view>
 
@@ -104,6 +104,7 @@
           <text class="na-play">▷</text>
         </view>
       </view>
+      <view class="nc-media-note" wx:if="{{item.mediaCount}}">点击图片可预览 · 视频 / 音频点击查看</view>
 
       <view class="nc-foot">
         <text class="nc-chars">{{item.charCount}} 字</text>
@@ -161,5 +162,15 @@
         <view class="ns-btn danger" bindtap="deleteNote" data-id="{{sheetNote.id}}">删除</view>
       </view>
     </view>
+  </view>
+
+  <!-- 视频全屏播放 -->
+  <view class="video-mask" wx:if="{{videoUrl}}" bindtap="closeVideo">
+    <view class="video-close" catchtap="closeVideo">✕ 关闭</view>
+    <view class="video-stage" catchtap="noop">
+      <video src="{{videoUrl}}" controls autoplay object-fit="contain"
+        binderror="onVideoError" class="video-player"></video>
+    </view>
+    <text class="video-name">{{videoName}}</text>
   </view>
 </view>

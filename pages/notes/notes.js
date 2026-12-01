@@ -17,6 +17,9 @@ Page({
     dailyNote: null,
     sheetOpen: false,
     sheetNote: null,
+    // 视频全屏播放弹层
+    videoUrl: '',
+    videoName: '',
   },
 
   onShow() { this.refresh() },
@@ -127,18 +130,32 @@ Page({
     const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.noteid) || ''
     return this.data.notes.find((n) => n.id === id) || null
   },
-  openAudio(e) {
-    const path = e.currentTarget.dataset.path
+  // 视频：打开原生 <video> 全屏弹层（本地持久路径可直接播）
+  openVideo(e) {
+    const ds = e && e.currentTarget && e.currentTarget.dataset || {}
+    const path = ds.path
     if (!path) return
-    if (typeof wx !== 'undefined' && typeof wx.openDocument === 'function') {
-      // 音频用 wx.openDocument 不支持，改用 createInnerAudioContext 播一段
-      try {
-        const ctx = wx.createInnerAudioContext()
-        ctx.src = path
-        ctx.play()
-        ctx.onEnded(() => ctx.destroy())
-        this.toast('正在播放音频')
-      } catch (err) { this.toast('音频播放失败') }
+    this.setData({ videoUrl: path, videoName: ds.name || '视频', sheetOpen: false })
+  },
+  closeVideo() { this.setData({ videoUrl: '', videoName: '' }) },
+  onVideoError() { this.toast('视频无法播放，可能文件已失效'); this.closeVideo() },
+
+  openAudio(e) {
+    const ds = e && e.currentTarget && e.currentTarget.dataset || {}
+    const path = ds.path
+    if (!path) return
+    try {
+      if (!this._audioCtx) this._audioCtx = wx.createInnerAudioContext()
+      this._audioCtx.stop()
+      this._audioCtx.src = path
+      this._audioCtx.play()
+      this.toast('正在播放：' + (ds.name || '音频'))
+    } catch (err) { this.toast('音频播放失败') }
+  },
+  onUnload() {
+    if (this._audioCtx) {
+      try { this._audioCtx.destroy() } catch (e) { /* 忽略 */ }
+      this._audioCtx = null
     }
   },
 
