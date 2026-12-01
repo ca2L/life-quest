@@ -1,4 +1,5 @@
 const bs = require('../../utils/bookshelf')
+const pdfLib = require('../../utils/pdf-library')
 
 const STATUS_TABS = [{ key: 'all', label: '全部', icon: '📚' }].concat(bs.STATUSES)
 const COVER_COLORS = ['#6f5ce8', '#e879a8', '#2f9e8f', '#f5a623', '#ff7b6b', '#5aa9e6', '#8a6cd1']
@@ -29,15 +30,19 @@ function hashOf(s) {
 function decorate(b) {
   const meta = bs.STATUSES.find((s) => s.key === b.status) || bs.STATUSES[0]
   const rating = Number(b.rating) || 0
+  const isPdf = b.source === 'pdf' && b.fileType === 'pdf'
   const parts = []
   if (b.author) parts.push(b.author)
   if (b.finishedAt) parts.push(b.finishedAt + ' 读完')
   if (b.pages) parts.push(b.pages + ' 页')
   if (b.minutes) parts.push(b.minutes + ' 分钟')
+  if (isPdf && b.fileSize) parts.push(pdfLib.fmtSize(b.fileSize))
   return Object.assign({}, b, {
     statusLabel: meta.label,
     statusIcon: meta.icon,
-    coverText: String(b.title || '书').slice(0, 1),
+    isPdf: isPdf,
+    sizeText: isPdf && b.fileSize ? pdfLib.fmtSize(b.fileSize) : '',
+    coverText: isPdf ? '📄' : String(b.title || '书').slice(0, 1),
     coverColor: COVER_COLORS[hashOf(String(b.title || '')) % COVER_COLORS.length],
     ratingText: rating ? '★'.repeat(rating) + '☆'.repeat(5 - rating) : '未评分',
     progressText: b.status === 'read' ? '已读完' : '读到 ' + (Number(b.progress) || 0) + '%',
@@ -222,12 +227,17 @@ Page({
   removeBook() {
     const id = this.data.editingId
     if (!id) return
+    const book = bs.bookById(id)
+    const isPdf = book && book.source === 'pdf' && book.fileType === 'pdf'
     wx.showModal({
       title: '移出书架',
-      content: '这本书的已读记录会被删除，确定吗？',
+      content: isPdf
+        ? '这份期刊的记录和已保存到本地的 PDF 文件都会删除，确定吗？'
+        : '这本书的已读记录会被删除，确定吗？',
       confirmColor: '#e0603b',
       success: (r) => {
         if (!r.confirm) return
+        if (isPdf && book.filePath) pdfLib.remove(book.filePath)
         bs.removeBook(id)
         this.closeForm()
         this.reload()
@@ -276,6 +286,35 @@ Page({
       importHint: '识别 ' + parsed.length + ' 本，新增 ' + r.added + ' 本，重复跳过 ' + r.skipped + ' 本。',
     })
     wx.showToast({ title: '导入完成', icon: 'success' })
+  },
+
+  // ===== PDF 期刊：从聊天会话导入本地文件，用微信自带阅读器打开 =====
+  importPdf() {
+    pdfLib.choosePdf((info) => {
+      if (!info) return
+      const r = bs.addJournal(info)
+      this.reload()
+      if (typeof wx !== 'undefined' && wx.showToast) {
+        wx.showToast({
+          title: r.duplicate ? '这份期刊已在书架' : '期刊已加入书架',
+          icon: r.duplicate ? 'none' : 'success',
+        })
+      }
+    })
+  },
+
+  openPdf(event) {
+    const id = event && event.currentTarget && event.currentTarget.dataset.id
+    if (!id) return
+    const b = bs.bookById(id)
+    if (!b || b.source !== 'pdf') return
+    if (!b.filePath) {
+      if (typeof wx !== 'undefined' && wx.showModal) {
+        wx.showModal({ title: '文件已失效', content: '这份期刊的本地文件不存在了，请重新导入。', showCancel: false })
+      }
+      return
+    }
+    pdfLib.open(b.filePath)
   },
 
   // ===== 导出：开放格式，可迁移到其它阅读记录工具 =====

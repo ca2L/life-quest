@@ -95,7 +95,12 @@ function normalize(b) {
     minutes,
     progress,
     tags: Array.isArray(b.tags) ? b.tags.map((t) => clean(t, 24)).filter(Boolean).slice(0, 8) : [],
-    source: b.source === 'import' ? 'import' : 'manual',
+    source: b.source === 'import' ? 'import' : (b.source === 'pdf' ? 'pdf' : 'manual'),
+    // PDF 期刊：本地持久文件路径与元信息（normalize 必须保留，否则读写会丢）
+    fileType: b.fileType === 'pdf' ? 'pdf' : '',
+    filePath: clean(b.filePath, 500),
+    fileName: clean(b.fileName, 200),
+    fileSize: Math.max(0, Math.round(num(b.fileSize, 0))),
     createdAt: b.createdAt || isoNow(),
     updatedAt: b.updatedAt || isoNow(),
   }
@@ -132,6 +137,25 @@ function updateBook(id, patch) {
 }
 function removeBook(id) {
   return saveBooks(loadBooks().filter((b) => String(b.id) !== String(id)))
+}
+/** 从聊天会话导入的 PDF 期刊：按文件名去重（同名同大小视为已存在） */
+function addJournal(info) {
+  const name = clean(info && info.name, 200) || '期刊.pdf'
+  const size = Math.max(0, Math.round(num(info && info.size, 0)))
+  const list = loadBooks()
+  const dup = list.find((b) => b.source === 'pdf' && b.fileName === name && b.fileSize === size)
+  if (dup) return { added: false, duplicate: true, book: dup }
+  const title = name.replace(/\.pdf$/i, '')
+  const b = normalize({
+    title: title, author: '', status: 'reading', progress: 0,
+    source: 'pdf', fileType: 'pdf', filePath: info && info.path ? String(info.path) : '',
+    fileName: name, fileSize: size,
+    tags: ['期刊', 'PDF'],
+    createdAt: isoNow(), updatedAt: isoNow(),
+  })
+  list.unshift(b)
+  saveBooks(list)
+  return { added: true, duplicate: false, book: b }
 }
 /** 一键读完：状态、完成日、进度一起对齐，避免出现「已读但进度 20%」的错位 */
 function markRead(id, date) {
@@ -417,7 +441,7 @@ function booksFinishedIn(books, year) {
 
 module.exports = {
   KEY, GOAL_KEY, SCHEMA, MAX_BOOKS, STATUSES,
-  today, loadBooks, saveBooks, bookById, addBook, updateBook, removeBook,
+  today, loadBooks, saveBooks, bookById, addBook, updateBook, removeBook, addJournal,
   markRead, bumpProgress, getGoal, setGoal, statsOf,
   parseImport, importBooks, exportCsv, exportJson, booksFinishedIn,
   normalize,

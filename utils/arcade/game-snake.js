@@ -29,7 +29,8 @@ function create() {
   function reset() {
     const cx = Math.floor(COLS / 2)
     const cy = Math.floor(ROWS / 2)
-    snake = [{ x: cx, y: cy + 2 }, { x: cx, y: cy + 1 }, { x: cx, y: cy }]
+    // 头朝上，身体依次排在头的下方，第一步必须走到空格，不能撞到自己
+    snake = [{ x: cx, y: cy }, { x: cx, y: cy + 1 }, { x: cx, y: cy + 2 }]
     dir = { x: 0, y: -1 }
     pending = { x: 0, y: -1 }
     score = 0; over = false; acc = 0; stepMs = 150; start = null

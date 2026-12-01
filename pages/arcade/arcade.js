@@ -135,11 +135,16 @@ Page({
   },
 
   restartGame() {
-    if (!this._engine) return
-    this._engine.restart()
+    // 重建引擎而非只调 restart()：彻底清空内部状态（蛇身/食物/管道/计时器等），
+    // 避免贪吃蛇与 Flappy 重开后残留旧局数据导致「再来一局」表现异常。
+    if (!this._ctx) return
+    const engine = games[this.data.gameKey].create()
+    engine.init(this._ctx, this._w, this._h)
+    this._engine = engine
     this._overShown = false
     this._lastScore = -1
-    this.setData({ showOverlay: false, score: 0, lives: this.data.gameKey === 'breakout' ? 3 : 0 })
+    this._lastLives = -1
+    this.setData({ showOverlay: false, score: 0, hint: engine.hint, lives: this.data.gameKey === 'breakout' ? 3 : 0 })
   },
 
   continueWin() {
@@ -202,6 +207,9 @@ Page({
   },
 
   closeRank() { this.setData({ showRank: false }) },
+
+  // 阻止弹层内容区点击冒泡（WXML 中 catchtap="noop"）
+  noop() {},
 
   onUnload() {
     this._destroyed = true

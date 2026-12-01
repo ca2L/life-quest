@@ -133,3 +133,15 @@
 .gs-actions { display: flex; gap: 16rpx; margin-top: 30rpx; }
 .gs-cancel { flex: 1; text-align: center; padding: 20rpx 0; border-radius: 20rpx; background: #f1effa; color: #6b6590; font-size: 25rpx; }
 .gs-ok { flex: 1; text-align: center; padding: 20rpx 0; border-radius: 20rpx; background: #6f5ce8; color: #fff; font-size: 25rpx; font-weight: 600; }
+
+/* ===== PDF 期刊导入 ===== */
+.hero-actions { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
+.hero-add.pdf { background: #2f9e8f; }
+.bk-cover.cover-pdf { position: relative; font-size: 64rpx; }
+.bk-pdf-badge {
+  position: absolute; left: 0; bottom: 0; padding: 3rpx 10rpx;
+  border-radius: 0 10rpx 0 10rpx; background: rgba(20,16,45,0.72);
+  color: #fff; font-size: 16rpx; font-weight: 700; letter-spacing: 1rpx;
+}
+.it-line.pdf-line { margin-top: 6rpx; color: #2f9e8f; font-weight: 600; }
+.hero-actions .hero-add { margin-left: 12rpx; }

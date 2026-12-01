@@ -12,4 +12,5 @@ npm-debug.log*
 
 # 自动化调试截图 / 临时抓取文件
 .devtools-*.png
+.pub-*.png
 .tmp_*
