@@ -28,6 +28,8 @@ const player = require('../../utils/audio-player')
 const lifeModels = require('../../utils/life-models')
 const lifeArchive = require('../../utils/life-archive')
 const bookshelf = require('../../utils/bookshelf')
+// flomo 随笔：加法式第 5 个 tab，独立页 pages/notes 承载完整记录流
+const flomo = require('../../utils/flomo')
 
 // 书架卡片数由阅读卡数据推导，避免手写数字与内容脱节
 const BOOK_GUIDES = GUIDES.map((g) => Object.assign({}, g, {
@@ -119,7 +121,11 @@ Page({
       { key: 'books', label: '书架' },
       { key: 'music', label: '音乐' },
       { key: 'games', label: '游戏' },
+      { key: 'notes', label: '随笔' },
     ],
+    // flomo 随笔预览：数据来自本地层，独立页承载完整记录流
+    flomoStats: { total: 0, monthCount: 0, chars: 0 },
+    flomoRecent: [],
     // 人生游戏库（与书架 / 音乐并列）
     gameCategories: fableGames.categories,
     gameFilter: 'all',
@@ -193,6 +199,37 @@ Page({
         },
       })
     } catch (e) { /* 读取失败不影响书架 */ }
+  },
+
+  // flomo 随笔预览：从本地层读统计与最近 3 条，不联网、不影响其它模块。
+  loadFlomoPreview() {
+    try {
+      const stats = flomo.stats()
+      const recent = flomo.all().slice(0, 3).map((n) => ({
+        id: n.id,
+        preview: n.preview,
+        timeText: n.timeText,
+        tagText: n.tags && n.tags.length ? '#' + n.tags.slice(0, 2).join(' #') : '',
+      }))
+      this.setData({
+        flomoStats: { total: stats.total, monthCount: stats.monthCount, chars: stats.chars },
+        flomoRecent: recent,
+      })
+    } catch (e) { /* 随笔数据不可用时不拖累首页 */ }
+  },
+
+  // 打开完整 flomo 记录流（独立页面）
+  goNotes() {
+    if (typeof wx !== 'undefined' && typeof wx.navigateTo === 'function') {
+      wx.navigateTo({ url: '/pages/notes/notes' })
+    }
+  },
+
+  // 直接写一条：编辑器页，保存后返回
+  newNote() {
+    if (typeof wx !== 'undefined' && typeof wx.navigateTo === 'function') {
+      wx.navigateTo({ url: '/pages/note-editor/note-editor' })
+    }
   },
 
   // 随机漫步日历：打开先给「今日一句」（按日期固定，flomo 式每日回顾），
@@ -277,6 +314,8 @@ Page({
     try {
       this.setData({ booksReadCount: bookshelf.statsOf(bookshelf.loadBooks(), todayStr(), bookshelf.getGoal()).readCount })
     } catch (e) { /* 书架数据不可用时不影响首页 */ }
+    // flomo 随笔预览：每次回首页刷新，独立页写完回来立刻能看到
+    this.loadFlomoPreview()
     // 从别的页面回来：同步列表与播放态，但绝不暂停——切页面继续播是默认行为
     this.setTracks(musicLib.loadTracks())
     this.applyPlayerState(player.getState())
@@ -929,7 +968,7 @@ Page({
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return
     const cur = this.data.activeTab
     const next = dx < 0 ? cur + 1 : cur - 1
-    if (next < 0 || next > 3) return
+    if (next < 0 || next > this.data.tabs.length - 1) return
     this.setData({ activeTab: next })
   },
 

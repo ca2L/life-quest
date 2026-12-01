@@ -1,0 +1,194 @@
+// flomo 随笔 · 连续记录流
+// 数据全部来自 utils/flomo 本地层：正文不限字数，图片 / 视频 / 音频随笔记保存。
+const flomo = require('../../utils/flomo')
+
+Page({
+  data: {
+    notes: [],
+    stats: { total: 0, monthCount: 0, chars: 0, mediaCount: 0, tagCount: 0, activeDays: 0 },
+    tags: [],
+    activeTag: '',
+    keyword: '',
+    searchOpen: false,
+    statsOpen: false,
+    // 卡片长文折叠：默认收起超过阈值的长文
+    expanded: {},
+    // 每日回顾：当天随机固定一条
+    dailyNote: null,
+    sheetOpen: false,
+    sheetNote: null,
+  },
+
+  onShow() { this.refresh() },
+
+  refresh() {
+    const list = flomo.all()
+    const expanded = Object.assign({}, this.data.expanded)
+    // 内容变化后清掉已不存在的 id，避免脏状态
+    Object.keys(expanded).forEach((id) => {
+      if (!list.some((n) => n.id === id)) delete expanded[id]
+    })
+    this.setData({
+      notes: this.decorate(list),
+      stats: flomo.stats(),
+      tags: flomo.tagStats().slice(0, 12),
+      expanded,
+      dailyNote: this.pickDaily(list),
+    })
+  },
+
+  // 给列表打标：长文 / 有媒体 / 折叠后预览
+  decorate(list) {
+    return (list || []).map((n) => {
+      const imgs = (n.media || []).filter((m) => m.type === 'image')
+      const vids = (n.media || []).filter((m) => m.type === 'video')
+      const auds = (n.media || []).filter((m) => m.type === 'audio')
+      return Object.assign({}, n, {
+        isLong: n.text.length > 180,
+        images: imgs,
+        videos: vids,
+        audios: auds,
+        mediaCount: (n.media || []).length,
+      })
+    })
+  },
+
+  // 每日回顾：同一天固定一条（按日期做种子），跨天自动换
+  pickDaily(list) {
+    if (!list || !list.length) return null
+    const d = new Date()
+    const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
+    const idx = seed % list.length
+    const n = list[idx]
+    return { id: n.id, preview: n.preview, timeText: n.timeText, tags: n.tags }
+  },
+
+  // ===== 顶部胶囊 =====
+  openInsights() {
+    this.setData({ statsOpen: true })
+  },
+  closeInsights() { this.setData({ statsOpen: false }) },
+
+  dailyReview() {
+    const n = flomo.randomOne()
+    if (!n) { this.toast('还没有笔记，先写一条吧'); return }
+    this.setData({ sheetNote: this.decorate([n])[0], sheetOpen: true })
+  },
+
+  randomWalk() {
+    this.dailyReview() // 复用：随机取一条旧笔记重读
+  },
+
+  // ===== 搜索 / 标签 =====
+  toggleSearch() {
+    this.setData({ searchOpen: !this.data.searchOpen, keyword: '' }, () => {
+      if (!this.data.searchOpen) this.refresh()
+    })
+  },
+  onSearchInput(e) {
+    const keyword = (e && e.detail && e.detail.value) || ''
+    const list = flomo.search(keyword)
+    this.setData({ keyword, notes: this.decorate(list) })
+  },
+  clearSearch() { this.setData({ keyword: '' }, () => this.refresh()) },
+
+  onTagTap(e) {
+    const tag = e.currentTarget.dataset.tag || ''
+    const activeTag = this.data.activeTag === tag ? '' : tag
+    const list = activeTag ? flomo.byTag(tag) : flomo.all()
+    this.setData({ activeTag, notes: this.decorate(list) })
+  },
+  clearTag() { this.setData({ activeTag: '' }, () => this.refresh()) },
+
+  // ===== 卡片交互 =====
+  toggleExpand(e) {
+    const id = e.currentTarget.dataset.id
+    const expanded = Object.assign({}, this.data.expanded)
+    expanded[id] = !expanded[id]
+    this.setData({ expanded })
+  },
+
+  openNote(e) {
+    const id = e.currentTarget.dataset.id
+    const n = flomo.byId(id)
+    if (!n) return
+    this.setData({ sheetNote: this.decorate([n])[0], sheetOpen: true })
+  },
+  closeSheet() { this.setData({ sheetOpen: false, sheetNote: null }) },
+  noop() {},
+
+  previewImage(e) {
+    const path = e.currentTarget.dataset.path
+    const note = this.data.sheetNote || this.currentNoteOf(e)
+    const imgs = ((note && note.images) || []).map((m) => m.path)
+    flomo.previewImage(imgs, path)
+  },
+  currentNoteOf(e) {
+    const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.noteid) || ''
+    return this.data.notes.find((n) => n.id === id) || null
+  },
+  openAudio(e) {
+    const path = e.currentTarget.dataset.path
+    if (!path) return
+    if (typeof wx !== 'undefined' && typeof wx.openDocument === 'function') {
+      // 音频用 wx.openDocument 不支持，改用 createInnerAudioContext 播一段
+      try {
+        const ctx = wx.createInnerAudioContext()
+        ctx.src = path
+        ctx.play()
+        ctx.onEnded(() => ctx.destroy())
+        this.toast('正在播放音频')
+      } catch (err) { this.toast('音频播放失败') }
+    }
+  },
+
+  // ===== 编辑 / 删除 =====
+  newNote() {
+    wx.navigateTo({ url: '/pages/note-editor/note-editor' })
+  },
+  editNote(e) {
+    const id = e.currentTarget.dataset.id || (this.data.sheetNote && this.data.sheetNote.id)
+    if (!id) return
+    this.setData({ sheetOpen: false })
+    wx.navigateTo({ url: '/pages/note-editor/note-editor?id=' + id })
+  },
+  deleteNote(e) {
+    const id = e.currentTarget.dataset.id || (this.data.sheetNote && this.data.sheetNote.id)
+    if (!id) return
+    const self = this
+    wx.showModal({
+      title: '删除这条随笔？',
+      content: '删除后无法恢复，附件也会一并清理。',
+      confirmText: '删除', confirmColor: '#e05454',
+      success: (r) => {
+        if (!r.confirm) return
+        flomo.remove(id)
+        self.setData({ sheetOpen: false, sheetNote: null })
+        self.refresh()
+        self.toast('已删除')
+      },
+    })
+  },
+
+  copyNote(e) {
+    const n = this.data.sheetNote || this.currentNoteOf(e)
+    if (!n) return
+    if (typeof wx !== 'undefined' && typeof wx.setClipboardData === 'function') {
+      wx.setClipboardData({ data: n.text, success: () => this.toast('已复制到剪贴板') })
+    }
+  },
+
+  exportAll() {
+    const text = flomo.exportText()
+    if (!text) { this.toast('还没有可导出的随笔'); return }
+    if (typeof wx !== 'undefined' && typeof wx.setClipboardData === 'function') {
+      wx.setClipboardData({ data: text, success: () => this.toast('已复制全部随笔，可粘贴保存') })
+    }
+  },
+
+  toast(title) {
+    if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+      wx.showToast({ title, icon: 'none', duration: 1800 })
+    }
+  },
+})

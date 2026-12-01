@@ -1,0 +1,55 @@
+<view class="page">
+  <!-- 顶部：取消 · 标题 · 保存 -->
+  <view class="editor-bar">
+    <view class="eb-cancel" bindtap="cancel">取消</view>
+    <text class="eb-title">{{editingId ? '编辑随笔' : '写一条'}}</text>
+    <view class="eb-save {{saving ? 'busy' : ''}}" bindtap="save">{{saving ? '保存中' : '保存'}}</view>
+  </view>
+
+  <scroll-view scroll-y class="editor-scroll">
+    <!-- 正文：textarea 不设 maxlength，即真正不限字数 -->
+    <textarea class="editor-input" placeholder="此刻的想法，想到哪写到哪…"
+      value="{{text}}" bindinput="onInput" maxlength="-1"
+      auto-height show-confirm-bar="{{false}}"
+      placeholder-style="color:#b0abc4;" focus="{{false}}" />
+
+    <!-- 标签 -->
+    <view class="tag-box">
+      <view class="tag-item" wx:for="{{tags}}" wx:key="*this">
+        <text>#{{item}}</text>
+        <text class="tag-x" data-tag="{{item}}" bindtap="removeTag">✕</text>
+      </view>
+      <input class="tag-input" value="{{tagInput}}" bindinput="onTagInput"
+        bindblur="commitTag" bindconfirm="commitTag"
+        placeholder="# 加标签，空格分隔" placeholder-style="color:#b0abc4;" />
+    </view>
+
+    <!-- 附件区 -->
+    <view class="attachments" wx:if="{{media.length}}">
+      <view class="att-item" wx:for="{{media}}" wx:key="id">
+        <image wx:if="{{item.type === 'image'}}" class="att-thumb" src="{{item.path}}" mode="aspectFill"
+          data-path="{{item.path}}" bindtap="previewImage" />
+        <view wx:elif="{{item.type === 'video'}}" class="att-thumb att-video">
+          <text class="att-play">▶</text>
+        </view>
+        <view wx:else class="att-thumb att-audio">
+          <text class="att-play">♪</text>
+        </view>
+        <view class="att-del" data-id="{{item.id}}" bindtap="removeMedia">✕</view>
+      </view>
+    </view>
+
+    <view class="add-media" bindtap="addMedia">
+      <text class="am-ico">＋</text>
+      <text class="am-label">图片 / 视频 / 音频</text>
+    </view>
+
+    <view class="editor-note">字数不设上限 · 附件保存在本机 · 离线可用</view>
+  </scroll-view>
+
+  <!-- 底部字数状态条 -->
+  <view class="editor-foot">
+    <text class="ef-count">{{charCount}} 字</text>
+    <text class="ef-media">{{media.length ? media.length + ' 个附件' : '无附件'}}</text>
+  </view>
+</view>

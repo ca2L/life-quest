@@ -9,7 +9,9 @@
     "pages/reader/reader",
     "pages/insights/insights",
     "pages/books/books",
-    "pages/arcade/arcade"
+    "pages/arcade/arcade",
+    "pages/notes/notes",
+    "pages/note-editor/note-editor"
   ],
   "window": {
     "navigationBarTitleText": "人生主线任务",

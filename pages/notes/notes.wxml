@@ -1,0 +1,165 @@
+<view class="page">
+  <!-- 顶部导航：flomo 式三件套（菜单 · 标题 · 搜索） -->
+  <view class="topbar">
+    <view class="tb-side" bindtap="exportAll">
+      <text class="tb-menu">≡</text>
+    </view>
+    <view class="tb-title" bindtap="openInsights">随笔 <text class="tb-caret">⌄</text></view>
+    <view class="tb-side" bindtap="toggleSearch">
+      <text class="tb-search">⌕</text>
+    </view>
+  </view>
+
+  <!-- 功能胶囊：AI 洞察 / 每日回顾 / 随机漫步 -->
+  <view class="quick-row">
+    <view class="quick-chip" bindtap="openInsights">
+      <text class="qc-ico">✦</text><text class="qc-label">AI 洞察</text>
+      <view class="qc-dot" wx:if="{{stats.total > 0}}"></view>
+    </view>
+    <view class="quick-chip" bindtap="dailyReview">
+      <text class="qc-ico">✧</text><text class="qc-label">每日回顾</text>
+    </view>
+    <view class="quick-chip" bindtap="randomWalk">
+      <text class="qc-ico">◐</text><text class="qc-label">随机漫步</text>
+    </view>
+  </view>
+
+  <!-- 今日一句 + 统计入口 -->
+  <view class="daily-strip" wx:if="{{dailyNote}}">
+    <text class="ds-quote">“{{dailyNote.preview}}”</text>
+    <text class="ds-time">{{dailyNote.timeText}}</text>
+  </view>
+  <view class="stat-link" bindtap="openInsights">
+    <text class="sl-icon">▤</text>
+    <text>查看本月记录统计（{{stats.monthCount}}）</text>
+    <text class="sl-arrow">→</text>
+  </view>
+
+  <!-- 搜索条 -->
+  <view class="search-bar" wx:if="{{searchOpen}}">
+    <input class="search-input" placeholder="搜索正文或标签" value="{{keyword}}" bindinput="onSearchInput" confirm-type="search" />
+    <text class="search-clear" bindtap="clearSearch" wx:if="{{keyword}}">✕</text>
+  </view>
+
+  <!-- 标签筛选 -->
+  <scroll-view scroll-x class="tag-row" enhanced show-scrollbar="{{false}}" wx:if="{{tags.length}}">
+    <view class="tag-chip {{activeTag === '' ? 'active' : ''}}" bindtap="clearTag">全部</view>
+    <view class="tag-chip {{activeTag === item.tag ? 'active' : ''}}"
+      wx:for="{{tags}}" wx:key="tag" data-tag="{{item.tag}}" bindtap="onTagTap">
+      #{{item.tag}} <text class="tag-count">{{item.count}}</text>
+    </view>
+  </scroll-view>
+
+  <!-- 笔记流 -->
+  <scroll-view scroll-y class="note-scroll" enhanced show-scrollbar="{{false}}">
+    <view class="empty" wx:if="{{notes.length === 0}}">
+      <view class="empty-mark">✎</view>
+      <text class="empty-title">想到什么，就写下来</text>
+      <text class="empty-sub">不限字数 · 可配图片、视频、音频</text>
+      <view class="empty-btn" bindtap="newNote">写第一条</view>
+    </view>
+
+    <view class="note-card" wx:for="{{notes}}" wx:key="id" data-id="{{item.id}}" bindtap="openNote">
+      <view class="nc-head">
+        <text class="nc-time">{{item.timeText}}</text>
+        <view class="nc-more" data-id="{{item.id}}" catchtap="openNote">
+          <text>···</text>
+        </view>
+      </view>
+
+      <view class="nc-body {{item.isLong && !expanded[item.id] ? 'collapsed' : ''}}">
+        <text class="nc-text">{{item.text}}</text>
+      </view>
+      <view class="nc-expand" wx:if="{{item.isLong}}" data-id="{{item.id}}" catchtap="toggleExpand">
+        {{expanded[item.id] ? '收起' : '展开全文'}}
+      </view>
+
+      <!-- 标签 -->
+      <view class="nc-tags" wx:if="{{item.tags.length}}">
+        <text class="nc-tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">#{{tag}}</text>
+      </view>
+
+      <!-- 图片九宫格 -->
+      <view class="nc-images img-{{item.images.length}}" wx:if="{{item.images.length}}">
+        <image class="nc-img" wx:for="{{item.images}}" wx:for-item="m" wx:key="id"
+          src="{{m.path}}" mode="aspectFill" data-path="{{m.path}}" data-noteid="{{item.id}}"
+          catchtap="previewImage" />
+      </view>
+
+      <!-- 视频 -->
+      <view class="nc-videos" wx:if="{{item.videos.length}}">
+        <view class="nc-video" wx:for="{{item.videos}}" wx:for-item="m" wx:key="id"
+          data-path="{{m.path}}" catchtap="openAudio">
+          <view class="nv-play">▶</view>
+          <text class="nv-label">视频 · {{m.sizeText || ''}}</text>
+        </view>
+      </view>
+
+      <!-- 音频 -->
+      <view class="nc-audios" wx:if="{{item.audios.length}}">
+        <view class="nc-audio" wx:for="{{item.audios}}" wx:for-item="m" wx:key="id"
+          data-path="{{m.path}}" catchtap="openAudio">
+          <text class="na-ico">♪</text>
+          <text class="na-name">{{m.name}}</text>
+          <text class="na-play">▷</text>
+        </view>
+      </view>
+
+      <view class="nc-foot">
+        <text class="nc-chars">{{item.charCount}} 字</text>
+        <text class="nc-media" wx:if="{{item.mediaCount}}">· {{item.mediaCount}} 个附件</text>
+      </view>
+    </view>
+
+    <view class="list-end" wx:if="{{notes.length}}">— 共 {{notes.length}} 条随笔 —</view>
+    <view class="scroll-pad"></view>
+  </scroll-view>
+
+  <!-- 底部悬浮输入（flomo 标志性入口） -->
+  <view class="composer">
+    <view class="composer-plus" bindtap="newNote">+</view>
+    <view class="composer-hint" bindtap="newNote">点击新建笔记或长按语音</view>
+    <view class="composer-mic" bindtap="newNote">◉</view>
+  </view>
+
+  <!-- 统计弹层 -->
+  <view class="mask" wx:if="{{statsOpen}}" bindtap="closeInsights">
+    <view class="stat-sheet" catchtap="noop">
+      <view class="ss-head">
+        <text class="ss-title">记录洞察</text>
+        <text class="ss-close" bindtap="closeInsights">✕</text>
+      </view>
+      <view class="ss-grid">
+        <view class="ss-cell"><text class="ss-num">{{stats.total}}</text><text class="ss-label">累计随笔</text></view>
+        <view class="ss-cell"><text class="ss-num">{{stats.monthCount}}</text><text class="ss-label">本月记录</text></view>
+        <view class="ss-cell"><text class="ss-num">{{stats.chars}}</text><text class="ss-label">总字数</text></view>
+        <view class="ss-cell"><text class="ss-num">{{stats.activeDays}}</text><text class="ss-label">活跃天数</text></view>
+        <view class="ss-cell"><text class="ss-num">{{stats.mediaCount}}</text><text class="ss-label">媒体附件</text></view>
+        <view class="ss-cell"><text class="ss-num">{{stats.tagCount}}</text><text class="ss-label">标签数</text></view>
+      </view>
+      <view class="ss-note">数据来自本机 · 离线可用 · 不外传</view>
+    </view>
+  </view>
+
+  <!-- 单条详情弹层 -->
+  <view class="mask" wx:if="{{sheetOpen && sheetNote}}" bindtap="closeSheet">
+    <view class="note-sheet" catchtap="noop">
+      <scroll-view scroll-y class="ns-body">
+        <view class="ns-time">{{sheetNote.timeText}}</view>
+        <text class="ns-text">{{sheetNote.text}}</text>
+        <view class="ns-tags" wx:if="{{sheetNote.tags.length}}">
+          <text class="ns-tag" wx:for="{{sheetNote.tags}}" wx:for-item="tag" wx:key="*this">#{{tag}}</text>
+        </view>
+        <view class="nc-images img-{{sheetNote.images.length}}" wx:if="{{sheetNote.images.length}}">
+          <image class="nc-img" wx:for="{{sheetNote.images}}" wx:for-item="m" wx:key="id"
+            src="{{m.path}}" mode="aspectFill" data-path="{{m.path}}" catchtap="previewImage" />
+        </view>
+      </scroll-view>
+      <view class="ns-actions">
+        <view class="ns-btn" bindtap="editNote" data-id="{{sheetNote.id}}">编辑</view>
+        <view class="ns-btn" bindtap="copyNote">复制</view>
+        <view class="ns-btn danger" bindtap="deleteNote" data-id="{{sheetNote.id}}">删除</view>
+      </view>
+    </view>
+  </view>
+</view>

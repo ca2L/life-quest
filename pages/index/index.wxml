@@ -51,6 +51,9 @@
       <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="onTabTap">
         <text class="tab-label">游戏</text>
       </view>
+      <view class="tab-item {{activeTab === 4 ? 'active' : ''}}" data-tab="4" bindtap="onTabTap">
+        <text class="tab-label">随笔</text>
+      </view>
     </view>
 
     <!-- 三个 tab 共用一个 scroll-view：不再用 swiper，彻底规避 swiper 高度塌陷与底部空白 -->
@@ -316,7 +319,19 @@
         </view>
         <text class="fpe-arrow">→</text>
       </view>
+
     </view>
+
+      <!-- flomo 随笔入口：加法式新增，不改动上面的任何模块 -->
+      <view class="flomo-entry" bindtap="goNotes">
+        <view class="fe-icon">✎</view>
+        <view class="fe-text">
+          <text class="fe-eyebrow">FLOMO · 随手记</text>
+          <text class="fe-title">人生随笔</text>
+          <text class="fe-sub">{{flomoStats.total ? flomoStats.total + ' 条记录 · ' + flomoStats.chars + ' 字' : '想到什么，就写下来'}}</text>
+        </view>
+        <text class="fe-arrow">→</text>
+      </view>
 
         </view>
 
@@ -573,6 +588,43 @@
           <view wx:if="{{!gameList.length}}" class="ms-empty">没有匹配的游戏，换个关键词或分类试试。</view>
 
           <view class="game-source-note">数据来自 github.com/fengyiqicoder/awesome-fable-5.2 · CC0-1.0 · 版权归各创作者所有</view>
+        </view>
+
+        <!-- ===== 随笔 · flomo 式连续记录（加法式第 5 tab）===== -->
+        <view wx:elif="{{activeTab === 4}}" class="tab-pane notes-tab">
+          <view class="notes-hero" bindtap="goNotes">
+            <view class="nh-deco">✎</view>
+            <view class="nh-text">
+              <text class="nh-eyebrow">FLOMO · 随手记</text>
+              <text class="nh-title">想到什么，就写下来</text>
+              <text class="nh-sub">不限字数 · 图片 / 视频 / 音频随心配</text>
+            </view>
+            <text class="nh-arrow">→</text>
+          </view>
+
+          <view class="notes-stat">
+            <view class="ns-cell"><text class="ns-num">{{flomoStats.total}}</text><text class="ns-lab">累计随笔</text></view>
+            <view class="ns-cell"><text class="ns-num">{{flomoStats.monthCount}}</text><text class="ns-lab">本月记录</text></view>
+            <view class="ns-cell"><text class="ns-num">{{flomoStats.chars}}</text><text class="ns-lab">总字数</text></view>
+          </view>
+
+          <view class="notes-recent" wx:if="{{flomoRecent.length}}">
+            <view class="nr-head" bindtap="goNotes">
+              <text class="nr-title">最近的记录</text>
+              <text class="nr-more">全部 →</text>
+            </view>
+            <view class="nr-card" wx:for="{{flomoRecent}}" wx:key="id" bindtap="goNotes">
+              <view class="nr-time">{{item.timeText}} <text class="nr-tag" wx:if="{{item.tagText}}">{{item.tagText}}</text></view>
+              <text class="nr-text">{{item.preview}}</text>
+            </view>
+          </view>
+          <view class="notes-empty" wx:else bindtap="newNote">
+            <text class="ne-mark">✎</text>
+            <text class="ne-title">还没有随笔，写第一条吧</text>
+          </view>
+
+          <view class="notes-cta" bindtap="newNote">＋ 写一条随笔</view>
+          <view class="notes-source-note">随笔保存在本机 · 离线可用 · 不上传云端</view>
         </view>
       </scroll-view>
     </view>
