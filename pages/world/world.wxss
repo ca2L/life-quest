@@ -376,3 +376,146 @@
 
 /* 清单聚焦态 */
 .place-item.focused { background: #efecff; box-shadow: inset 6rpx 0 0 #6f5ce8; }
+
+/* ===================== 载具图鉴（第 4 个主视图） ===================== */
+/* 4 个 tab 时压缩字阶，保证「角色卡 + 徽章」不被挤换行 */
+.main-tabs.four { gap: 4rpx; }
+.main-tabs.four .main-tab { font-size: 21rpx; padding: 15rpx 0; }
+.main-tabs.four .mt-badge { min-width: 24rpx; margin-left: 2rpx; padding: 1rpx 5rpx; font-size: 16rpx; }
+
+/* 拍照识别 hero：深色卡 + 白色相机器，和旅记卡同一套深色语言 */
+.vh-hero {
+  display: flex; align-items: center; gap: 20rpx;
+  padding: 30rpx 28rpx; border-radius: 28rpx;
+  background: linear-gradient(135deg, #211c3d 0%, #36305f 100%);
+  box-shadow: 0 16rpx 40rpx rgba(24, 19, 56, 0.26);
+}
+.vh-hero-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.vh-eyebrow { color: #b7aef0; font-size: 19rpx; font-weight: 700; letter-spacing: 2rpx; }
+.vh-title { margin-top: 10rpx; color: #ffffff; font-size: 33rpx; font-weight: 800; }
+.vh-sub { margin-top: 10rpx; color: rgba(255, 255, 255, 0.6); font-size: 20rpx; line-height: 1.55; }
+.vh-shoot {
+  flex: 0 0 128rpx; width: 128rpx; padding: 20rpx 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6rpx;
+  border-radius: 20rpx; background: #ffffff;
+  box-shadow: 0 10rpx 24rpx rgba(0, 0, 0, 0.2);
+}
+.vh-shoot.busy { opacity: 0.55; }
+.vh-shoot-ico { font-size: 34rpx; }
+.vh-shoot-text { color: #5a49c4; font-size: 21rpx; font-weight: 700; }
+
+/* 类目横滑 */
+.vh-cats { white-space: nowrap; margin-top: 24rpx; }
+.vh-cat {
+  display: inline-flex; align-items: center; gap: 8rpx;
+  margin-right: 12rpx; padding: 14rpx 20rpx;
+  border-radius: 18rpx; border: 2rpx solid #e9e6f4; background: #ffffff;
+  color: #6b6684; font-size: 23rpx; font-weight: 600;
+}
+.vh-cat-count { min-width: 28rpx; padding: 2rpx 8rpx; border-radius: 10rpx; background: rgba(26, 22, 51, 0.05); font-size: 18rpx; text-align: center; }
+.vh-cat.active { font-weight: 700; }
+.vh-cat.active .vh-cat-count { background: rgba(255, 255, 255, 0.72); }
+
+.vh-head { margin-top: 32rpx; }
+.vh-search-toggle { color: #6f5ce8; font-size: 22rpx; font-weight: 700; padding: 8rpx 0 8rpx 16rpx; }
+
+/* 每日推荐 5 个 */
+.vh-daily { display: flex; flex-direction: column; gap: 16rpx; }
+.vd-card {
+  display: flex; gap: 20rpx; padding: 22rpx;
+  border-radius: 24rpx; background: #ffffff;
+  box-shadow: 0 8rpx 24rpx rgba(26, 22, 51, 0.06);
+}
+.vd-logo { flex: 0 0 104rpx; width: 104rpx; height: 104rpx; border-radius: 22rpx; display: flex; align-items: center; justify-content: center; }
+.vd-logo-img { width: 76rpx; height: 76rpx; }
+.vd-mono { font-size: 46rpx; font-weight: 800; letter-spacing: 1rpx; }
+.vd-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.vd-title-row { display: flex; align-items: baseline; gap: 10rpx; }
+.vd-name { color: #191733; font-size: 29rpx; font-weight: 700; }
+.vd-en { color: #a09ab8; font-size: 19rpx; }
+.vd-intro { margin-top: 8rpx; color: #5a5573; font-size: 22rpx; line-height: 1.62; }
+.vd-foot { margin-top: 12rpx; display: flex; align-items: center; justify-content: space-between; }
+.vd-meta { color: #a09ab8; font-size: 20rpx; }
+.vd-site { color: #6f5ce8; font-size: 21rpx; font-weight: 700; }
+
+/* 全部品牌两列网格 */
+.vh-grid { display: flex; flex-wrap: wrap; gap: 16rpx; }
+.vg-card {
+  box-sizing: border-box; width: calc((100% - 16rpx) / 2);
+  display: flex; flex-direction: column;
+  padding: 20rpx; border-radius: 20rpx; background: #ffffff;
+  box-shadow: 0 6rpx 18rpx rgba(26, 22, 51, 0.05);
+}
+.vg-logo { width: 84rpx; height: 84rpx; border-radius: 18rpx; display: flex; align-items: center; justify-content: center; }
+.vg-logo-img { width: 60rpx; height: 60rpx; }
+.vg-mono { font-size: 38rpx; font-weight: 800; }
+.vg-name { margin-top: 14rpx; color: #191733; font-size: 25rpx; font-weight: 700; }
+.vg-en { margin-top: 2rpx; color: #a09ab8; font-size: 19rpx; }
+.vg-meta { margin-top: 8rpx; color: #7d769b; font-size: 19rpx; }
+
+.vh-empty { padding: 56rpx 0 40rpx; display: flex; flex-direction: column; align-items: center; gap: 12rpx; }
+.vh-empty-ico { font-size: 44rpx; }
+.vh-empty-text { color: #a09ab8; font-size: 22rpx; }
+
+.vh-source { margin-top: 28rpx; padding: 8rpx 4rpx 4rpx; }
+.vh-source-line { display: block; color: #a09ab8; font-size: 19rpx; line-height: 1.75; }
+.vh-source-line.dim { color: #bfbacd; }
+
+/* 品牌详情弹层 */
+.veh-sheet {
+  width: 100%; box-sizing: border-box; padding: 36rpx 32rpx 34rpx;
+  border-radius: 32rpx 32rpx 0 0; background: #ffffff;
+  box-shadow: 0 -8rpx 40rpx rgba(0, 0, 0, 0.14);
+}
+.vs-top { display: flex; align-items: flex-start; gap: 20rpx; }
+.vs-logo { flex: 0 0 112rpx; width: 112rpx; height: 112rpx; border-radius: 24rpx; display: flex; align-items: center; justify-content: center; }
+.vs-logo-img { width: 84rpx; height: 84rpx; }
+.vs-mono { font-size: 54rpx; font-weight: 800; }
+.vs-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.vs-name { color: #17152b; font-size: 34rpx; font-weight: 800; }
+.vs-en { margin-top: 4rpx; color: #a09ab8; font-size: 21rpx; }
+.vs-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin-top: 12rpx; }
+.vs-tag { padding: 6rpx 14rpx; border-radius: 12rpx; background: #f4f2fb; color: #6b6684; font-size: 19rpx; }
+.vs-close { color: #a09ab8; font-size: 30rpx; padding: 6rpx 0 6rpx 12rpx; }
+.vs-intro { display: block; margin-top: 24rpx; color: #413c5c; font-size: 25rpx; line-height: 1.78; }
+.vs-site-row { margin-top: 22rpx; padding: 18rpx 20rpx; border-radius: 16rpx; background: #f7f6fc; display: flex; align-items: center; gap: 14rpx; }
+.vs-site-label { flex: 0 0 auto; color: #8d87a8; font-size: 20rpx; }
+.vs-site-url { flex: 1; min-width: 0; color: #5a49c4; font-size: 21rpx; word-break: break-all; }
+.vs-actions { display: flex; gap: 16rpx; margin-top: 26rpx; }
+.vs-btn { flex: 1; padding: 24rpx 0; border-radius: 18rpx; text-align: center; font-size: 27rpx; font-weight: 700; }
+.vs-btn.ghost { background: #f2f0f9; color: #4a4664; }
+.vs-btn.primary { background: #6f5ce8; color: #ffffff; box-shadow: 0 10rpx 24rpx rgba(111, 92, 232, 0.26); }
+.vs-note { display: block; margin-top: 16rpx; color: #b3aec4; font-size: 19rpx; text-align: center; }
+
+/* 拍照识别弹层 */
+.recog-sheet {
+  width: 100%; box-sizing: border-box; padding: 36rpx 32rpx 34rpx;
+  border-radius: 32rpx 32rpx 0 0; background: #ffffff;
+  box-shadow: 0 -8rpx 40rpx rgba(0, 0, 0, 0.14);
+}
+.recog-running { display: flex; flex-direction: column; align-items: center; padding: 36rpx 0 26rpx; }
+.recog-spinner {
+  width: 54rpx; height: 54rpx; border-radius: 50%;
+  border: 6rpx solid #ece8ff; border-top-color: #6f5ce8;
+  animation: recogSpin 0.9s linear infinite;
+}
+@keyframes recogSpin { to { transform: rotate(360deg); } }
+.recog-title { margin-top: 24rpx; color: #17152b; font-size: 28rpx; font-weight: 700; }
+.recog-sub { margin-top: 10rpx; color: #a09ab8; font-size: 21rpx; }
+.recog-head { display: flex; align-items: center; justify-content: space-between; }
+.recog-eyebrow { color: #6f5ce8; font-size: 20rpx; font-weight: 700; letter-spacing: 2rpx; }
+.recog-brand { display: flex; align-items: center; gap: 20rpx; margin-top: 20rpx; }
+.recog-brand-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.recog-name { color: #17152b; font-size: 36rpx; font-weight: 800; }
+.recog-en { margin-top: 4rpx; color: #a09ab8; font-size: 21rpx; }
+.recog-cat { margin-top: 10rpx; color: #6b6684; font-size: 20rpx; }
+.recog-reason { display: block; margin-top: 22rpx; padding: 20rpx; border-radius: 16rpx; background: #f7f6fc; color: #413c5c; font-size: 23rpx; line-height: 1.72; }
+.recog-hint { display: block; margin-top: 12rpx; color: #a09ab8; font-size: 20rpx; line-height: 1.6; }
+.recog-actions { display: flex; gap: 16rpx; margin-top: 26rpx; }
+.recog-link { display: block; margin-top: 22rpx; text-align: center; color: #6f5ce8; font-size: 23rpx; font-weight: 600; }
+
+/* 未登录时先逛载具 */
+.guest-veh { display: flex; align-items: center; gap: 12rpx; margin-top: 22rpx; padding: 20rpx 24rpx; border-radius: 18rpx; background: rgba(255, 255, 255, 0.72); }
+.gv-ico { font-size: 28rpx; }
+.gv-text { flex: 1; color: #4a4664; font-size: 22rpx; }
+.gv-arrow { color: #6f5ce8; font-size: 24rpx; }

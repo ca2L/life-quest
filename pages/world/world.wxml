@@ -11,6 +11,12 @@
       <text class="login-desc">每段足迹，都会在真实地图上点亮一个地点。</text>
     </view>
     <login-panel bind:signedin="onSignedIn" />
+    <!-- 载具图鉴是纯内容，不登录也能先逛 -->
+    <view class="guest-veh" bindtap="browseVehicles">
+      <text class="gv-ico">🚗</text>
+      <text class="gv-text">只想先看看？载具图鉴不用登录</text>
+      <text class="gv-arrow">→</text>
+    </view>
   </view>
 
   <view wx:else class="content">
@@ -36,11 +42,12 @@
       </view>
     </view>
 
-    <!-- 主视图切换：中国地图 / 全球足迹 / 角色卡 -->
-    <view class="main-tabs three">
+    <!-- 主视图切换：中国地图 / 全球足迹 / 角色卡 / 载具 -->
+    <view class="main-tabs four">
       <view class="main-tab {{mainTab === 'map' ? 'active' : ''}}" data-tab="map" bindtap="setMainTab">🗺️ 中国</view>
       <view class="main-tab {{mainTab === 'global' ? 'active' : ''}}" data-tab="global" bindtap="setMainTab">🌍 全球</view>
       <view class="main-tab {{mainTab === 'roles' ? 'active' : ''}}" data-tab="roles" bindtap="setMainTab">💫 角色卡 <text class="mt-badge">{{characterCount}}</text></view>
+      <view class="main-tab {{mainTab === 'vehicles' ? 'active' : ''}}" data-tab="vehicles" bindtap="setMainTab">🚗 载具</view>
     </view>
 
     <view wx:if="{{loadError}}" class="error-bar" bindtap="handleRetry">
@@ -293,7 +300,7 @@
     </view>
 
     <!-- ===== 角色卡视图 ===== -->
-    <view wx:else>
+    <view wx:elif="{{mainTab === 'roles'}}">
       <view class="section-head role-head">
         <view class="section-title-wrap">
           <text class="section-eyebrow">COMPANIONS · 同行者</text>
@@ -373,6 +380,103 @@
       </view>
     </view>
 
+    <!-- ===== 载具图鉴视图：与角色卡并列的第 4 个主视图 ===== -->
+    <view wx:else>
+      <!-- 拍照识别入口 -->
+      <view class="vh-hero">
+        <view class="vh-hero-copy">
+          <text class="vh-eyebrow">VEHICLE ATLAS · 载具图鉴</text>
+          <text class="vh-title">拍一张，认出这台载具</text>
+          <text class="vh-sub">汽车 · 摩托 · 自行车 · 飞机 · 火车轨道 · 工程机械，共 {{vehAll.length}} 个品牌</text>
+        </view>
+        <view class="vh-shoot {{vehRecogState === 'running' ? 'busy' : ''}}" bindtap="shootVehicle">
+          <text class="vh-shoot-ico">📷</text>
+          <text class="vh-shoot-text">{{vehRecogState === 'running' ? '识别中' : '拍照识别'}}</text>
+        </view>
+      </view>
+
+      <!-- 类目切换 -->
+      <scroll-view scroll-x class="vh-cats">
+        <view class="vh-cat {{vehCat === item.key ? 'active' : ''}}" wx:for="{{vehCats}}" wx:key="key"
+          data-cat="{{item.key}}" bindtap="setVehCat"
+          style="{{vehCat === item.key ? 'background:' + item.soft + ';color:' + item.tint + ';border-color:' + item.tint : ''}}">
+          <text class="vh-cat-ico">{{item.icon}}</text>
+          <text class="vh-cat-name">{{item.name}}</text>
+          <text class="vh-cat-count">{{item.count}}</text>
+        </view>
+      </scroll-view>
+
+      <!-- 每日推荐 5 个 -->
+      <view class="section-head vh-head">
+        <view class="section-title-wrap">
+          <text class="section-eyebrow">DAILY 5 · 每日推荐</text>
+          <text class="section-title">{{vehCatInfo.name}} · 今日 5 个</text>
+        </view>
+        <text class="section-tip">{{vehDailyDate}}</text>
+      </view>
+
+      <view class="vh-daily">
+        <view class="vd-card" wx:for="{{vehDaily}}" wx:key="id" data-slug="{{item.slug}}" bindtap="openVeh">
+          <view class="vd-logo" style="background:{{item.soft}}">
+            <image wx:if="{{item.logo}}" class="vd-logo-img" mode="aspectFit" src="{{item.logo}}"
+              data-slug="{{item.slug}}" data-from="daily" binderror="onLogoError" />
+            <text wx:else class="vd-mono" style="color:{{item.tint}}">{{item.mono}}</text>
+          </view>
+          <view class="vd-body">
+            <view class="vd-title-row">
+              <text class="vd-name">{{item.name}}</text>
+              <text class="vd-en">{{item.nameEn}}</text>
+            </view>
+            <text class="vd-intro">{{item.intro}}</text>
+            <view class="vd-foot">
+              <text class="vd-meta">{{item.country}}{{item.foundedText ? ' · ' + item.foundedText : ''}}</text>
+              <text class="vd-site" catchtap="copySiteOf" data-slug="{{item.slug}}">官网 →</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 全部品牌 -->
+      <view class="section-head vh-head">
+        <view class="section-title-wrap">
+          <text class="section-eyebrow">ALL BRANDS</text>
+          <text class="section-title">{{vehSearch ? '搜索结果 · ' + vehBrands.length : '全部品牌 · ' + vehBrands.length}}</text>
+        </view>
+        <view class="vh-search-toggle" bindtap="toggleVehSearch">{{vehSearchOpen ? '收起' : '🔍 搜索'}}</view>
+      </view>
+
+      <view wx:if="{{vehSearchOpen}}" class="vh-search">
+        <input class="vh-search-input" placeholder="搜品牌 / 英文名 / 国家，如 奔驰、Boeing、意大利"
+          value="{{vehSearch}}" bindinput="onVehSearch" confirm-type="search" />
+        <text wx:if="{{vehSearch}}" class="vh-search-clear" bindtap="clearVehSearch">✕</text>
+      </view>
+
+      <view class="vh-grid">
+        <view class="vg-card" wx:for="{{vehBrands}}" wx:key="id" data-slug="{{item.slug}}" bindtap="openVeh">
+          <view class="vg-logo" style="background:{{item.soft}}">
+            <image wx:if="{{item.logo}}" class="vg-logo-img" mode="aspectFit" src="{{item.logo}}"
+              data-slug="{{item.slug}}" data-from="grid" binderror="onLogoError" />
+            <text wx:else class="vg-mono" style="color:{{item.tint}}">{{item.mono}}</text>
+          </view>
+          <text class="vg-name">{{item.name}}</text>
+          <text class="vg-en">{{item.nameEn}}</text>
+          <text class="vg-meta">{{item.catIcon}} {{item.country}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{!vehBrands.length}}" class="vh-empty">
+        <text class="vh-empty-ico">🔍</text>
+        <text class="vh-empty-text">这个类目下没有匹配的品牌，换个关键词试试</text>
+      </view>
+
+      <view class="vh-source">
+        <text class="vh-source-line">logo 来源：{{vehCatInfo.source}} · {{vehCatInfo.license}}</text>
+        <text class="vh-source-line">两个开源库都没收录的品牌显示字标，不拿相似图冒充；介绍与官网由本项目整理，仅用于识别与了解。</text>
+        <text class="vh-source-line dim">每日 5 个按日期固定、次日自动更换；照片只在识别时上传，不做留存。</text>
+        <text wx:if="{{guestMode}}" class="vh-source-line dim">当前是未登录预览：图鉴本身不需要账号，登录后才和足迹、角色卡联动。</text>
+      </view>
+    </view>
+
     <text class="footer-note">同行数据来自真实足迹：记录足迹时勾选或填写同行人物，这里就会自动汇总；主角不计入，同一段足迹同名只算一次</text>
   </view>
 
@@ -442,6 +546,88 @@
       <view class="form-footer">
         <view class="btn-cancel" bindtap="closeForm">取消</view>
         <view class="btn-save {{saving ? 'disabled' : ''}}" bindtap="saveCharacter">{{saving ? '保存中…' : '保存角色'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== 载具品牌详情弹层 ===== -->
+  <view wx:if="{{vehDetail}}" class="modal-mask" bindtap="closeVeh">
+    <view class="veh-sheet" catchtap="noop">
+      <view class="vs-top">
+        <view class="vs-logo" style="background:{{vehDetail.soft}}">
+          <image wx:if="{{vehDetail.logo}}" class="vs-logo-img" mode="aspectFit" src="{{vehDetail.logo}}"
+            data-slug="{{vehDetail.slug}}" data-from="detail" binderror="onLogoError" />
+          <text wx:else class="vs-mono" style="color:{{vehDetail.tint}}">{{vehDetail.mono}}</text>
+        </view>
+        <view class="vs-title">
+          <text class="vs-name">{{vehDetail.name}}</text>
+          <text class="vs-en">{{vehDetail.nameEn}}</text>
+          <view class="vs-tags">
+            <text class="vs-tag">{{vehDetail.catIcon}} {{vehDetail.catName}}</text>
+            <text class="vs-tag">{{vehDetail.country}}</text>
+            <text wx:if="{{vehDetail.foundedText}}" class="vs-tag">成立 {{vehDetail.foundedText}}</text>
+          </view>
+        </view>
+        <text class="vs-close" bindtap="closeVeh">✕</text>
+      </view>
+      <text class="vs-intro">{{vehDetail.intro}}</text>
+      <view class="vs-site-row">
+        <text class="vs-site-label">官网</text>
+        <text class="vs-site-url">{{vehDetail.site}}</text>
+      </view>
+      <view class="vs-actions">
+        <view class="vs-btn ghost" bindtap="closeVeh">关闭</view>
+        <view class="vs-btn primary" bindtap="copyVehSite">复制官网</view>
+      </view>
+      <text class="vs-note">个人主体小程序不能直接跳外链，复制后到浏览器打开</text>
+    </view>
+  </view>
+
+  <!-- ===== 拍照识别结果弹层 ===== -->
+  <view wx:if="{{vehRecogOpen}}" class="modal-mask" bindtap="closeRecog">
+    <view class="recog-sheet" catchtap="noop">
+      <view wx:if="{{vehRecogState === 'running'}}" class="recog-running">
+        <view class="recog-spinner"></view>
+        <text class="recog-title">正在看这张照片…</text>
+        <text class="recog-sub">识别车标、格栅、涂装、舷窗这些特征</text>
+      </view>
+
+      <view wx:elif="{{vehRecogState === 'done'}}">
+        <view class="recog-head">
+          <text class="recog-eyebrow">识别结果 · 置信度 {{vehRecogPct}}%</text>
+          <text class="vs-close" bindtap="closeRecog">✕</text>
+        </view>
+        <view class="recog-brand">
+          <view class="vs-logo" style="background:{{vehRecogBrand.soft}}">
+            <image wx:if="{{vehRecogBrand.logo}}" class="vs-logo-img" mode="aspectFit" src="{{vehRecogBrand.logo}}"
+              data-slug="{{vehRecogBrand.slug}}" data-from="recog" binderror="onLogoError" />
+            <text wx:else class="vs-mono" style="color:{{vehRecogBrand.tint}}">{{vehRecogBrand.mono}}</text>
+          </view>
+          <view class="recog-brand-meta">
+            <text class="recog-name">{{vehRecogBrand.name}}</text>
+            <text class="recog-en">{{vehRecogBrand.nameEn}} · {{vehRecogBrand.country}}</text>
+            <text class="recog-cat">{{vehRecogBrand.catIcon}} {{vehRecogBrand.catName}}</text>
+          </view>
+        </view>
+        <text wx:if="{{vehRecogMeta.reason}}" class="recog-reason">「{{vehRecogMeta.reason}}」</text>
+        <view class="recog-actions">
+          <view class="vs-btn ghost" bindtap="retryRecog">换一张</view>
+          <view class="vs-btn primary" bindtap="openRecogDetail">看详情</view>
+        </view>
+        <text class="recog-link" bindtap="gotoRecogCat">浏览「{{vehRecogBrand.catName}}」全部品牌 →</text>
+      </view>
+
+      <view wx:else>
+        <view class="recog-head">
+          <text class="recog-eyebrow">没认准</text>
+          <text class="vs-close" bindtap="closeRecog">✕</text>
+        </view>
+        <text class="recog-reason">{{vehRecogError}}</text>
+        <text wx:if="{{vehRecogMeta.reason}}" class="recog-hint">模型描述：{{vehRecogMeta.reason}}</text>
+        <view class="recog-actions">
+          <view class="vs-btn ghost" bindtap="closeRecog">手动浏览</view>
+          <view class="vs-btn primary" bindtap="retryRecog">再拍一张</view>
+        </view>
       </view>
     </view>
   </view>

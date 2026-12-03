@@ -6,6 +6,8 @@ const {
 const { chooseImages, readImageAsDataUrl } = require('../../utils/footprint-helpers')
 const { buildGlobalBoard, buildChinaDataUrl, drawChinaMap } = require('../../utils/china-map')
 const { buildCompanionStats } = require('../../utils/companion-stats')
+const vehicles = require('../../utils/vehicles')
+const vehicleVision = require('../../utils/vehicle-vision')
 
 const RELATIONS = ['主角', '家人', '挚友', '朋友', '恋人', '同学', '同事', '宠物', '其他']
 // 角色头像候选：用 emoji，跨平台显示稳定
@@ -63,8 +65,28 @@ Page({
     topCharacter: null,
     // 真实足迹统计：不再读角色表的 meet_count 计数器
     companionStats: { totalLinks: 0, footprintsWithPeople: 0, charactersWithRecords: 0, unlinkedCount: 0, unlinkedNames: [] },
-    // 主视图切换：map 中国地图 | global 全球足迹 | roles 角色卡
+    // 主视图切换：map 中国地图 | global 全球足迹 | roles 角色卡 | vehicles 载具
     mainTab: 'map',
+    // ===== 载具图鉴（与角色卡并列的第 4 个主视图）=====
+    vehCats: [],          // 6 个类目（带品牌数）
+    vehCat: 'car',        // 当前类目
+    vehCatInfo: null,     // 当前类目元信息（名称/来源/许可）
+    vehDaily: [],         // 每日推荐 5 个
+    vehDailyDate: '',
+    vehBrands: [],        // 当前类目全部品牌
+    vehAll: [],           // 全部品牌（搜索用）
+    vehSearch: '',
+    vehSearchOpen: false,
+    vehDetail: null,      // 品牌详情弹层
+    // 拍照识别
+    vehRecogOpen: false,
+    vehRecogState: 'idle', // idle | running | done | error
+    vehRecogError: '',
+    vehRecogBrand: null,
+    vehRecogMeta: { confidence: 0, reason: '', category: '', rawBrand: '' },
+    vehRecogPct: 0,
+    vehShotCount: 0,
+    guestMode: false,
     // 地图分区浏览
     activeRealmKey: 'all',
     realmFilter: [],
@@ -88,6 +110,8 @@ Page({
       canvasAvailable: typeof wx !== 'undefined' && typeof wx.createSelectorQuery === 'function',
       todayKey: todayStr(),
     }, computeSheetStyles()))
+    // 载具图鉴是纯内容模块，先就地初始化，切到第 4 个 tab 不会白屏
+    this.initVehicles()
   },
 
   onShow() {
@@ -454,6 +478,194 @@ Page({
         wx.showToast({ title: '已移除', icon: 'success' })
       },
     })
+  },
+
+  // ===================== 载具图鉴 =====================
+  // 数据全部来自 utils/vehicles（本地内置，不联网）；每日推荐按「日期 + 类目」定种子，当天不变、跨天自动换。
+  initVehicles() {
+    const cats = vehicles.categories()
+    const cur = cats.some((c) => c.key === this.data.vehCat) ? this.data.vehCat : (cats[0] && cats[0].key) || 'car'
+    this.applyVehicles(cur)
+  },
+
+  applyVehicles(cat) {
+    const dateStr = vehicles.todayKey()
+    const info = vehicles.CATEGORIES.find((c) => c.key === cat) || null
+    this._logoTry = {}   // 换类目重新给 logo 一次机会（网络抖动过就恢复真 logo）
+    this.setData({
+      vehCats: vehicles.categories(),
+      vehCat: cat,
+      vehCatInfo: info,
+      vehDailyDate: dateStr,
+      vehDaily: vehicles.daily(cat, dateStr, 5),
+      vehBrands: vehicles.brandsOf(cat),
+      vehAll: vehicles.all(),
+      vehSearch: '',
+      vehSearchOpen: false,
+    })
+  },
+
+  setVehCat(event) {
+    const cat = event.currentTarget.dataset.cat
+    if (cat && cat !== this.data.vehCat) this.applyVehicles(cat)
+  },
+
+  toggleVehSearch() {
+    this.setData({ vehSearchOpen: !this.data.vehSearchOpen, vehSearch: '' })
+    if (!this.data.vehSearchOpen) this.setData({ vehBrands: vehicles.brandsOf(this.data.vehCat) })
+  },
+
+  onVehSearch(event) {
+    const kw = String((event.detail && event.detail.value) || '').trim()
+    this.setData({ vehSearch: kw, vehBrands: kw ? vehicles.search(kw) : vehicles.brandsOf(this.data.vehCat) })
+  },
+
+  clearVehSearch() {
+    this.setData({ vehSearch: '', vehBrands: vehicles.brandsOf(this.data.vehCat) })
+  },
+
+  openVeh(event) {
+    const b = vehicles.bySlug(event.currentTarget.dataset.slug)
+    if (b) this.setData({ vehDetail: b })
+  },
+
+  closeVeh() { this.setData({ vehDetail: null }) },
+
+  // 个人主体不能用 web-view 打开外链，统一复制官网地址交给系统浏览器
+  copyVehSite() {
+    const b = this.data.vehDetail
+    if (!b || !b.site) return
+    this.copyText(b.site, '官网已复制，去浏览器打开即可')
+  },
+
+  // 每日推荐卡片上的「官网 →」：不弹详情，直接复制（少一次跳转）
+  copySiteOf(event) {
+    const b = vehicles.bySlug(event.currentTarget.dataset.slug)
+    if (!b || !b.site) return
+    this.copyText(b.site, '官网已复制，去浏览器打开即可')
+  },
+
+  copyText(text, tip) {
+    if (!text) return
+    if (typeof wx === 'undefined' || typeof wx.setClipboardData !== 'function') return
+    wx.setClipboardData({ data: text, success: () => this.toast(tip) })
+  },
+
+    // logo 多级兜底：主链接失败→备用链接→字标（不拿相似图冒充）
+    onLogoError(event) {
+      const ds = event.currentTarget.dataset || {}
+      const slug = ds.slug
+      const from = ds.from || ''
+      if (!slug) return
+      const base = vehicles.bySlug(slug)
+      if (!base) return
+      const tries = this._logoTry || (this._logoTry = {})
+      const i = tries[slug] || 0
+      const next = base.logoUrls[i + 1] || ''   // 没有下一个候选就置空，页面自动回落到字标
+      tries[slug] = i + 1
+      const patch = {}
+      const swap = (list) => (list || []).map((x) => (x.slug === slug ? Object.assign({}, x, { logo: next }) : x))
+      if (from === 'daily') patch.vehDaily = swap(this.data.vehDaily)
+      else if (from === 'grid') patch.vehBrands = swap(this.data.vehBrands)
+      if (this.data.vehDetail && this.data.vehDetail.slug === slug) {
+        patch.vehDetail = Object.assign({}, this.data.vehDetail, { logo: next })
+      }
+      if (this.data.vehRecogBrand && this.data.vehRecogBrand.slug === slug) {
+        patch.vehRecogBrand = Object.assign({}, this.data.vehRecogBrand, { logo: next })
+      }
+      if (Object.keys(patch).length) this.setData(patch)
+    },
+
+  // ===== 拍照识别 =====
+  shootVehicle() {
+    if (this.data.vehRecogState === 'running') return
+    if (typeof wx === 'undefined' || typeof wx.chooseMedia !== 'function') {
+      this.toast('当前环境不支持拍照，真机可用')
+      return
+    }
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['camera', 'album'],
+      sizeType: ['compressed'],
+      success: (res) => {
+        const f = res.tempFiles && res.tempFiles[0]
+        if (f && f.tempFilePath) this.runRecognize(f.tempFilePath)
+      },
+    })
+  },
+
+  async runRecognize(filePath) {
+    this.setData({
+      vehRecogOpen: true,
+      vehRecogState: 'running',
+      vehRecogError: '',
+      vehRecogBrand: null,
+      vehRecogMeta: { confidence: 0, reason: '', category: '', rawBrand: '' },
+      vehRecogPct: 0,
+    })
+    let r
+    try {
+      r = await vehicleVision.recognize(filePath)
+    } catch (e) {
+      r = { ok: false, error: '识别失败，请重试' }
+    }
+    if (!r || !r.ok) {
+      this.setData({ vehRecogState: 'error', vehRecogError: (r && r.error) || '识别失败，请重试' })
+      return
+    }
+    const meta = { confidence: r.confidence, reason: r.reason, category: r.category, rawBrand: r.rawBrand }
+    if (r.brand) {
+      this.setData({
+        vehRecogState: 'done',
+        vehRecogBrand: r.brand,
+        vehRecogMeta: meta,
+        vehRecogPct: Math.round((r.confidence || 0) * 100),
+        vehShotCount: this.data.vehShotCount + 1,
+      })
+      return
+    }
+    const catName = (vehicles.CATEGORIES.find((c) => c.key === r.category) || {}).name
+    this.setData({
+      vehRecogState: 'error',
+      vehRecogMeta: meta,
+      vehRecogError: '这张没匹配到图鉴里的品牌' + (catName ? '（看起来像「' + catName + '」类）' : '') + '，换个角度再拍，或直接手动浏览。',
+    })
+  },
+
+  closeRecog() {
+    this.setData({ vehRecogOpen: false, vehRecogState: 'idle', vehRecogError: '', vehRecogBrand: null })
+  },
+
+  retryRecog() {
+    this.closeRecog()
+    this.shootVehicle()
+  },
+
+  openRecogDetail() {
+    const b = this.data.vehRecogBrand
+    if (!b) return
+    this.setData({ vehDetail: b, vehRecogOpen: false })
+  },
+
+  gotoRecogCat() {
+    const b = this.data.vehRecogBrand
+    if (!b) return
+    this.applyVehicles(b.cat)
+    this.setData({ vehRecogOpen: false })
+  },
+
+  // 未登录时也能先逛载具图鉴（纯内容，不需要账号）
+  browseVehicles() {
+    this.buildFromLocal()
+    this.setData({ authState: 'signed-in', mainTab: 'vehicles', guestMode: true, loadError: '' })
+    this.initVehicles()
+  },
+
+  toast(title) {
+    if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+      wx.showToast({ title, icon: 'none', duration: 1800 })
+    }
   },
 
 })
