@@ -4,16 +4,27 @@
     <text class="state-title">正在加载任务…</text>
   </view>
 
-  <view wx:elif="{{authState === 'signed-out'}}" class="state-card login-wrap">
+  <view wx:elif="{{authState === 'signed-out' && !guestPreview}}" class="state-card login-wrap">
     <view class="login-hero">
       <text class="login-eyebrow">LIFE · MAIN · QUEST</text>
       <text class="login-title">把一生，活成\n一场值得通关的冒险</text>
       <text class="login-desc">人生主线任务 · 记录你的进度、故事与足迹</text>
     </view>
     <login-panel bind:signedin="onSignedIn" />
+    <view class="guest-link" bindtap="enterGuestPreview">先看看背包和技能 →</view>
   </view>
 
   <view wx:else class="content">
+    <!-- 三个并列板块：任务 / 背包 / 技能。切换只换内容，不折叠任何既有信息 -->
+    <view class="board-tabs">
+      <view class="board-tab {{boardTab === item.key ? 'active' : ''}}" wx:for="{{boardTabs}}" wx:key="key" data-key="{{item.key}}" bindtap="switchBoardTab">
+        <text class="bt-icon">{{item.icon}}</text>
+        <text class="bt-name">{{item.name}}</text>
+        <text class="bt-sub">{{item.sub}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{boardTab === 'quest'}}" class="board-pane">
     <view class="head">
       <view>
         <text class="head-eyebrow">QUEST BOARD</text>
@@ -87,6 +98,7 @@
           <view class="card-head">
             <view class="type-tag type-{{q.quest_type}}">{{q.typeLabel}}</view>
             <text wx:if="{{q.due_date}}" class="due">截止 {{q.due_date}}</text>
+            <text wx:if="{{q.skillName}}" class="quest-skill">{{q.skillIcon}} {{q.skillName}}</text>
             <text class="reward">+{{q.xp_reward}} XP</text>
           </view>
           <text class="quest-title">{{q.title}}</text>
@@ -98,6 +110,7 @@
           <view class="card-foot">
             <view class="card-actions">
               <text class="action" data-id="{{q.id}}" catchtap="openEdit">编辑</text>
+              <text class="action" data-id="{{q.id}}" catchtap="openBindSheet">{{q.skillName ? '换技能' : '系技能'}}</text>
               <text class="action action-del" data-id="{{q.id}}" catchtap="confirmDelete">删除</text>
             </view>
             <view wx:if="{{q.status !== 'done'}}" class="checkin-btn" data-id="{{q.id}}" catchtap="checkIn">打卡 +1</view>
@@ -117,6 +130,124 @@
       <view class="empty-btns">
         <view class="empty-btn primary" bindtap="openTemplates">选用模板</view>
         <view class="empty-btn" bindtap="openCreate">新建任务</view>
+      </view>
+    </view>
+    </view><!-- /任务板块 -->
+
+    <!-- ===== 背包板块 ===== -->
+    <view wx:elif="{{boardTab === 'bag'}}" class="board-pane">
+      <view class="board-hero bag-hero">
+        <view class="bh-top">
+          <text class="bh-eyebrow">INVENTORY · {{invData.stats.total}} ITEMS</text>
+          <view class="bh-add" bindtap="openInvForm">+ 自定义</view>
+        </view>
+        <text class="bh-title">行囊里装着什么</text>
+        <text class="bh-desc">战利品是成果，装备是身份，材料是资产，纪念是存档。解锁条件全部来自你的真实记录，不靠手填。</text>
+        <view class="bag-progress">
+          <view class="bag-progress-bar"><view class="bag-progress-fill" style="width:{{invData.stats.percent}}%"></view></view>
+          <text class="bag-progress-text">{{invData.stats.owned}}/{{invData.stats.total}} · {{invData.stats.percent}}%</text>
+        </view>
+      </view>
+
+      <view class="equip-panel">
+        <view class="ep-head">
+          <text class="ep-title">装备槽 {{invData.stats.equipUsed}}/{{invData.stats.equipSlots}}</text>
+          <text class="ep-tip">点已解锁的物品可装备</text>
+        </view>
+        <view class="ep-slots">
+          <view class="ep-slot {{slot ? 'filled' : 'empty'}}" wx:for="{{equippedView}}" wx:for-item="slot" wx:key="index" data-id="{{slot.id}}" bindtap="openInvItem">
+            <block wx:if="{{slot}}">
+              <text class="es-icon" style="color:{{slot.rarityColor}};background:{{slot.raritySoft}}">{{slot.icon}}</text>
+              <text class="es-name">{{slot.name}}</text>
+            </block>
+            <text wx:else class="es-empty">空槽</text>
+          </view>
+        </view>
+        <text wx:if="{{passiveText}}" class="ep-passive">被动：{{passiveText}}</text>
+      </view>
+
+      <view class="bag-cat" wx:for="{{invData.categories}}" wx:key="key">
+        <view class="bc-head">
+          <text class="bc-icon">{{item.icon}}</text>
+          <view class="bc-meta">
+            <text class="bc-name">{{item.name}}</text>
+            <text class="bc-sub">{{item.desc}} · {{item.para}}</text>
+          </view>
+          <text class="bc-count">{{item.owned}}/{{item.total}}</text>
+        </view>
+        <view class="bag-grid">
+          <block wx:for="{{invData.items}}" wx:for-item="it" wx:key="id">
+            <view wx:if="{{it.cat === item.key}}" class="bag-card {{it.owned ? '' : 'locked'}} {{it.equipped ? 'equipped' : ''}}" data-id="{{it.id}}" bindtap="openInvItem">
+              <view class="bg-icon" style="background:{{it.owned ? it.raritySoft : '#eeecf4'}};color:{{it.owned ? it.rarityColor : '#c4bfd2'}}">{{it.icon}}</view>
+              <text class="bg-name">{{it.name}}</text>
+              <text class="bg-rarity" style="color:{{it.owned ? it.rarityColor : '#c4bfd2'}}">{{it.rarityName}}</text>
+              <text wx:if="{{it.equipped}}" class="bg-eq">已装备</text>
+              <text wx:elif="{{!it.owned}}" class="bg-lock">{{it.how}}</text>
+            </view>
+          </block>
+        </view>
+      </view>
+      <view class="bag-foot">
+        <text>图鉴条目不隐藏：灰色的也写着解锁条件，方便你知道下一步该做什么。</text>
+      </view>
+    </view>
+
+    <!-- ===== 技能板块 ===== -->
+    <view wx:else class="board-pane">
+      <view class="board-hero skill-hero">
+        <view class="bh-top">
+          <text class="bh-eyebrow">SKILL · DREYFUS 5 STAGES</text>
+          <view class="bh-add" bindtap="openSkillForm">+ 自定义</view>
+        </view>
+        <text class="bh-title">把事情练成能力</text>
+        <text class="bh-desc">阶位看行为，不看小时数。经验只从三种真实动作来：任务打卡 +10、任务完成 +30、刻意练习 +20。</text>
+        <view class="skill-stat-row">
+          <view class="ss-item"><text class="ss-num">{{skillData.stats.active}}</text><text class="ss-label">在练</text></view>
+          <view class="ss-item"><text class="ss-num">{{skillData.stats.totalXp}}</text><text class="ss-label">总经验</text></view>
+          <view class="ss-item"><text class="ss-num">{{skillData.stats.practiced}}</text><text class="ss-label">练过</text></view>
+        </view>
+      </view>
+
+      <view class="stage-legend">
+        <view class="sl-item {{index <= skillData.stats.bestStage ? 'on' : ''}}" wx:for="{{skillStages}}" wx:key="key">
+          <text class="sl-mark">{{item.mark}}</text>
+          <text class="sl-name">{{item.name}}</text>
+        </view>
+      </view>
+
+      <view class="skill-domain" wx:for="{{skillData.domains}}" wx:key="key">
+        <view class="sd-head">
+          <text class="sd-icon" style="color:{{item.color}};background:{{item.soft}}">{{item.icon}}</text>
+          <view class="sd-meta">
+            <text class="sd-name">{{item.name}}</text>
+            <text class="sd-sub">{{item.desc}}</text>
+          </view>
+          <text class="sd-count">{{item.active}}/{{item.total}}</text>
+        </view>
+        <view class="skill-list">
+          <block wx:for="{{skillData.items}}" wx:for-item="it" wx:key="id">
+            <view wx:if="{{it.domain === item.key}}" class="skill-card" data-id="{{it.id}}" bindtap="openSkill">
+              <view class="sc-top">
+                <view class="sc-icon" style="color:{{it.domainColor}};background:{{it.domainSoft}}">{{it.icon}}</view>
+                <view class="sc-meta">
+                  <text class="sc-name">{{it.name}}</text>
+                  <text class="sc-stage">{{it.stageMark}} {{it.stageName}} · {{it.xp}} XP</text>
+                </view>
+                <text class="sc-xp">+{{it.stageXp}}/{{it.stageSpan}}</text>
+              </view>
+              <view class="sc-bar"><view class="sc-fill" style="width:{{it.stagePercent}}%;background:{{it.domainColor}}"></view></view>
+              <text class="sc-drill">今天练：{{it.drill}}</text>
+              <view class="sc-foot">
+                <text wx:if="{{it.linkedCount}}" class="sc-linked">{{it.linkedCount}} 个任务在练</text>
+                <text wx:else class="sc-linked dim">还没挂任务</text>
+                <text class="sc-next">下一阶 {{it.nextStageName}} →</text>
+              </view>
+            </view>
+          </block>
+        </view>
+      </view>
+      <view class="bag-foot">
+        <text>刻意练习四要素：明确小目标 · 略超舒适区 · 即时反馈 · 反复做。「今天练」按日期轮换，同一天不变。</text>
       </view>
     </view>
   </view>
@@ -149,6 +280,10 @@
       </view>
       <text class="field-label">截止日期（可选）</text>
       <input class="field-input" placeholder="YYYY-MM-DD" value="{{form.due_date}}" data-field="due_date" bindinput="onFieldInput" />
+      <text class="field-label">关联技能（打卡自动 +10，完成再 +30）</text>
+      <view class="skill-chips">
+        <view class="skill-chip {{form.skillId === item.id ? 'active' : ''}}" wx:for="{{skillOptions}}" wx:key="id" data-id="{{item.id}}" bindtap="selectSkill">{{item.icon}} {{item.name}}</view>
+      </view>
       <text class="field-error" wx:if="{{formError}}">{{formError}}</text>
       <view class="modal-actions">
         <view class="btn-cancel" bindtap="closeForm">取消</view>
@@ -171,6 +306,145 @@
       <view class="modal-actions">
         <view class="btn-cancel" bindtap="closeTemplates">关闭</view>
         <view class="btn-save" bindtap="applyAllTemplates">全部添加</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 背包：物品详情 -->
+  <view wx:if="{{invItem}}" class="modal-mask" catchtap="closeInvItem">
+    <view class="modal item-modal" catchtap="noop">
+      <view class="im-hero" style="background:{{invItem.owned ? invItem.raritySoft : '#eeecf4'}};color:{{invItem.owned ? invItem.rarityColor : '#c4bfd2'}}">
+        <text class="im-icon">{{invItem.icon}}</text>
+        <text class="im-rarity">{{invItem.rarityName}} · {{invItem.categoryName}}</text>
+      </view>
+      <text class="modal-title">{{invItem.name}}</text>
+      <text wx:if="{{!invItem.owned}}" class="im-lock">未解锁 · {{invItem.how}}</text>
+      <text class="im-desc">{{invItem.desc}}</text>
+      <view wx:if="{{invItem.owned}}" class="im-pas">
+        <text class="im-pas-label">装备被动</text>
+        <text class="im-pas-text">{{invItem.pas}}</text>
+      </view>
+      <view class="modal-actions">
+        <view class="btn-cancel" bindtap="closeInvItem">关闭</view>
+        <view wx:if="{{invItem.owned}}" class="btn-save" data-id="{{invItem.id}}" bindtap="toggleEquip">{{invItem.equipped ? '卸下' : '装备'}}</view>
+      </view>
+      <text wx:if="{{invItem.custom}}" class="im-delete" data-id="{{invItem.id}}" bindtap="deleteInvItem">移出背包</text>
+    </view>
+  </view>
+
+  <!-- 背包：自定义物品 -->
+  <view wx:if="{{invFormOpen}}" class="modal-mask" catchtap="closeInvForm">
+    <view class="modal" catchtap="noop">
+      <text class="modal-title">自定义物品</text>
+      <text class="modal-sub">放一件对你有意义的东西进行囊</text>
+      <view class="field-row">
+        <view class="field-col">
+          <text class="field-label">图标</text>
+          <input class="field-input" value="{{invForm.icon}}" data-field="icon" bindinput="onInvInput" />
+        </view>
+        <view class="field-col">
+          <text class="field-label">名称</text>
+          <input class="field-input" placeholder="例如：第一把吉他" value="{{invForm.name}}" data-field="name" bindinput="onInvInput" />
+        </view>
+      </view>
+      <text class="field-label">归类</text>
+      <view class="chip-grid">
+        <view class="chip {{invForm.cat === item.key ? 'active' : ''}}" wx:for="{{invCats}}" wx:key="key" data-key="{{item.key}}" bindtap="selectInvCat">{{item.name}}</view>
+      </view>
+      <text class="field-label">稀有度</text>
+      <view class="chip-grid">
+        <view class="chip {{invForm.rarity === item.key ? 'active' : ''}}" wx:for="{{invRarity}}" wx:key="key" data-key="{{item.key}}" bindtap="selectInvRarity" style="color:{{invForm.rarity === item.key ? item.color : ''}}">{{item.name}}</view>
+      </view>
+      <text class="field-label">说明</text>
+      <input class="field-input" placeholder="它为什么重要" value="{{invForm.desc}}" data-field="desc" bindinput="onInvInput" />
+      <text class="field-label">装备被动（可选）</text>
+      <input class="field-input" placeholder="装备后想看到的提示" value="{{invForm.pas}}" data-field="pas" bindinput="onInvInput" />
+      <text class="field-error" wx:if="{{invFormError}}">{{invFormError}}</text>
+      <view class="modal-actions">
+        <view class="btn-cancel" bindtap="closeInvForm">取消</view>
+        <view class="btn-save" bindtap="submitInvForm">放进背包</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 技能：详情与刻意练习 -->
+  <view wx:if="{{skillItem}}" class="modal-mask" catchtap="closeSkill">
+    <view class="modal skill-modal" catchtap="noop">
+      <view class="sm-hero" style="background:{{skillItem.domainSoft}};color:{{skillItem.domainColor}}">
+        <text class="sm-icon">{{skillItem.icon}}</text>
+        <view class="sm-title">
+          <text class="sm-name">{{skillItem.name}}</text>
+          <text class="sm-domain">{{skillItem.domainName}}</text>
+        </view>
+      </view>
+      <text class="modal-sub">{{skillItem.desc}}</text>
+      <view class="sm-stage-row">
+        <text class="sm-stage">{{skillItem.stageMark}} {{skillItem.stageName}}</text>
+        <text class="sm-xp">{{skillItem.xp}} XP → {{skillItem.nextStageName}}</text>
+      </view>
+      <view class="sc-bar"><view class="sc-fill" style="width:{{skillItem.stagePercent}}%;background:{{skillItem.domainColor}}"></view></view>
+      <text class="sm-behavior">{{skillItem.behavior}}</text>
+      <view class="sm-drill">
+        <text class="sm-drill-label">下一步刻意练习</text>
+        <text class="sm-drill-text">{{skillItem.drill}}</text>
+      </view>
+      <view class="modal-actions">
+        <view class="btn-cancel" bindtap="closeSkill">关闭</view>
+        <view class="btn-save" data-id="{{skillItem.id}}" bindtap="doPractice">记一次 +20</view>
+      </view>
+      <view class="sm-log" wx:if="{{skillLogs.length}}">
+        <text class="sm-log-title">最近记录</text>
+        <view class="sm-log-row" wx:for="{{skillLogs}}" wx:key="id">
+          <text class="sm-log-reason">{{item.reason}}</text>
+          <text class="sm-log-xp">+{{item.xp}}</text>
+        </view>
+      </view>
+      <text wx:if="{{skillItem.custom}}" class="im-delete" data-id="{{skillItem.id}}" bindtap="deleteSkill">删除技能</text>
+    </view>
+  </view>
+
+  <!-- 技能：自定义 -->
+  <view wx:if="{{skillFormOpen}}" class="modal-mask" catchtap="closeSkillForm">
+    <view class="modal" catchtap="noop">
+      <text class="modal-title">自定义技能</text>
+      <text class="modal-sub">想练什么，先把它命名清楚</text>
+      <view class="field-row">
+        <view class="field-col">
+          <text class="field-label">图标</text>
+          <input class="field-input" value="{{skillForm.icon}}" data-field="icon" bindinput="onSkillInput" />
+        </view>
+        <view class="field-col">
+          <text class="field-label">技能名</text>
+          <input class="field-input" placeholder="例如：产品思维" value="{{skillForm.name}}" data-field="name" bindinput="onSkillInput" />
+        </view>
+      </view>
+      <text class="field-label">类别</text>
+      <view class="chip-grid">
+        <view class="chip {{skillForm.domain === item.key ? 'active' : ''}}" wx:for="{{skillDomains}}" wx:key="key" data-key="{{item.key}}" bindtap="selectSkillDomain">{{item.name}}</view>
+      </view>
+      <text class="field-label">一句话说明</text>
+      <input class="field-input" placeholder="练成之后能做什么" value="{{skillForm.desc}}" data-field="desc" bindinput="onSkillInput" />
+      <text class="field-label">刻意练习（每行一条，最多 3 条）</text>
+      <textarea class="field-textarea" placeholder="把一件事拆成可重复的动作" value="{{skillForm.drills}}" data-field="drills" bindinput="onSkillInput" auto-height></textarea>
+      <text class="field-error" wx:if="{{skillFormError}}">{{skillFormError}}</text>
+      <view class="modal-actions">
+        <view class="btn-cancel" bindtap="closeSkillForm">取消</view>
+        <view class="btn-save" bindtap="submitSkillForm">创建技能</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 任务 → 技能：关联选择 -->
+  <view wx:if="{{bindQuestId}}" class="modal-mask" catchtap="closeBindSheet">
+    <view class="modal bind-modal" catchtap="noop">
+      <text class="modal-title">给任务系上技能</text>
+      <text class="modal-sub">{{bindQuestTitle}}</text>
+      <view class="bind-list">
+        <view class="bind-item" wx:for="{{skillOptions}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseBindSkill">{{item.icon}} {{item.name}}</view>
+      </view>
+      <view class="modal-actions">
+        <view class="btn-cancel" bindtap="closeBindSheet">关闭</view>
+        <view class="btn-save" data-id="" bindtap="chooseBindSkill">取消关联</view>
       </view>
     </view>
   </view>

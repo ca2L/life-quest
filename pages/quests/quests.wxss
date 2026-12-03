@@ -23,6 +23,11 @@
 .login-eyebrow { color: #6f5ce8; font-size: 22rpx; font-weight: 600; letter-spacing: 6rpx; }
 .login-title { margin-top: 20rpx; color: #17152b; font-size: 58rpx; font-weight: 700; line-height: 1.28; letter-spacing: -1rpx; white-space: pre-line; }
 .login-desc { margin-top: 20rpx; color: #8a85a5; font-size: 26rpx; line-height: 1.6; }
+.guest-link {
+  margin-top: 26rpx; padding: 16rpx 28rpx; border-radius: 999rpx;
+  background: #ffffff; color: #6f5ce8; font-size: 24rpx; font-weight: 600;
+  box-shadow: 0 4rpx 14rpx rgba(26, 22, 51, 0.06);
+}
 
 .head { display: flex; align-items: center; justify-content: space-between; }
 .head-eyebrow { display: block; color: #9a94b8; font-size: 17rpx; font-weight: 600; letter-spacing: 3rpx; }
@@ -188,3 +193,229 @@
 .tpl-title { color: #17152b; font-size: 26rpx; font-weight: 600; }
 .tpl-desc { margin-top: 8rpx; color: #8a85a5; font-size: 20rpx; }
 .tpl-xp { color: #e09b1c; font-size: 24rpx; font-weight: 600; }
+
+/* ===== 三个并列板块：任务 / 背包 / 技能 ===== */
+.board-tabs {
+  display: flex; gap: 10rpx; margin-bottom: 22rpx; padding: 8rpx;
+  border-radius: 22rpx; background: #e9e7f3;
+}
+.board-tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 16rpx 4rpx; border-radius: 17rpx;
+  color: #6b6585; transition: transform 0.15s ease;
+}
+.board-tab:active { transform: scale(0.96); }
+.board-tab.active {
+  background: #ffffff; color: #5a49c4;
+  box-shadow: 0 4rpx 14rpx rgba(26, 22, 51, 0.1);
+}
+.bt-icon { font-size: 30rpx; line-height: 1.2; }
+.bt-name { margin-top: 4rpx; font-size: 25rpx; font-weight: 700; }
+.bt-sub { margin-top: 2rpx; color: #a09ab8; font-size: 17rpx; }
+.board-tab.active .bt-sub { color: #8f7bf5; }
+.board-pane { animation: pane-in 0.25s ease both; }
+@keyframes pane-in { from { opacity: 0; transform: translateY(8rpx); } to { opacity: 1; transform: translateY(0); } }
+
+.quest-skill {
+  margin-left: 12rpx; padding: 5rpx 12rpx; border-radius: 10rpx;
+  background: #f0edff; color: #6f5ce8; font-size: 18rpx; font-weight: 600;
+}
+.skill-chips { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.skill-chip {
+  padding: 12rpx 18rpx; border: 2rpx solid #e4e1f5; border-radius: 14rpx;
+  background: #ffffff; color: #6b6585; font-size: 22rpx;
+}
+.skill-chip.active { border-color: #6f5ce8; background: #f0edff; color: #5a49c4; font-weight: 600; }
+
+/* 板块头图 */
+.board-hero {
+  padding: 26rpx 26rpx 24rpx; border-radius: 24rpx;
+  background: linear-gradient(135deg, #2a2158 0%, #1b1538 60%, #141029 100%);
+  box-shadow: 0 6rpx 18rpx rgba(26, 22, 51, 0.16);
+}
+.skill-hero { background: linear-gradient(135deg, #20364f 0%, #182a3f 60%, #111d2c 100%); }
+.bh-top { display: flex; align-items: center; justify-content: space-between; }
+.bh-eyebrow { color: #a99cf2; font-size: 17rpx; font-weight: 600; letter-spacing: 2rpx; }
+.skill-hero .bh-eyebrow { color: #8fd0e8; }
+.bh-add {
+  padding: 10rpx 18rpx; border-radius: 14rpx;
+  background: rgba(255, 255, 255, 0.14); color: #ffffff;
+  font-size: 20rpx; font-weight: 600;
+}
+.bh-title { display: block; margin-top: 14rpx; color: #ffffff; font-size: 36rpx; font-weight: 700; }
+.bh-desc { display: block; margin-top: 10rpx; color: rgba(255, 255, 255, 0.66); font-size: 21rpx; line-height: 1.62; }
+
+/* 背包：图鉴进度与装备槽 */
+.bag-progress { display: flex; margin-top: 22rpx; align-items: center; gap: 16rpx; }
+.bag-progress-bar { flex: 1; height: 10rpx; overflow: hidden; border-radius: 8rpx; background: rgba(255, 255, 255, 0.16); }
+.bag-progress-fill { height: 100%; border-radius: 8rpx; background: linear-gradient(90deg, #a78cff, #ffd166); }
+.bag-progress-text { color: #d6ccff; font-size: 20rpx; font-weight: 600; }
+
+.equip-panel {
+  margin-top: 18rpx; padding: 22rpx 24rpx; border-radius: 24rpx;
+  background: #ffffff; box-shadow: 0 4rpx 16rpx rgba(26, 22, 51, 0.04);
+}
+.ep-head { display: flex; align-items: center; justify-content: space-between; }
+.ep-title { color: #17152b; font-size: 26rpx; font-weight: 700; }
+.ep-tip { color: #a09ab8; font-size: 19rpx; }
+.ep-slots { display: flex; gap: 14rpx; margin-top: 16rpx; }
+.ep-slot {
+  flex: 1; height: 120rpx; box-sizing: border-box; padding: 12rpx 8rpx;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 18rpx; background: #f7f6fb; border: 2rpx dashed #ded9ee;
+}
+.ep-slot.filled { border-style: solid; border-color: #e8e4ff; background: #faf9ff; }
+.es-icon {
+  width: 58rpx; height: 58rpx; line-height: 58rpx; text-align: center;
+  border-radius: 16rpx; font-size: 32rpx; font-weight: 700;
+}
+.es-name { margin-top: 8rpx; color: #4a4664; font-size: 19rpx; font-weight: 600; }
+.es-empty { color: #c0bbcf; font-size: 20rpx; }
+.ep-passive {
+  display: block; margin-top: 14rpx; padding: 12rpx 16rpx; border-radius: 14rpx;
+  background: #f5f2ff; color: #6b5bc4; font-size: 20rpx; line-height: 1.6;
+}
+
+/* 背包：四类图鉴 */
+.bag-cat {
+  margin-top: 20rpx; overflow: hidden; border-radius: 24rpx;
+  background: #ffffff; box-shadow: 0 4rpx 16rpx rgba(26, 22, 51, 0.04);
+}
+.bc-head { display: flex; padding: 20rpx 22rpx; align-items: center; border-bottom: 2rpx solid #f2f0f8; }
+.bc-icon {
+  display: flex; width: 52rpx; height: 52rpx; align-items: center; justify-content: center;
+  border-radius: 14rpx; background: #f0edff; color: #6f5ce8; font-size: 26rpx;
+}
+.bc-meta { display: flex; margin-left: 14rpx; flex: 1; flex-direction: column; min-width: 0; }
+.bc-name { color: #2a2252; font-size: 25rpx; font-weight: 700; }
+.bc-sub { margin-top: 4rpx; color: #a09ab8; font-size: 18rpx; }
+.bc-count { color: #6f5ce8; font-size: 21rpx; font-weight: 700; }
+.bag-grid { display: flex; flex-wrap: wrap; gap: 14rpx; padding: 20rpx 22rpx 22rpx; }
+.bag-card {
+  box-sizing: border-box; width: calc((100% - 28rpx) / 3);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 16rpx 6rpx 14rpx; border-radius: 18rpx;
+  background: #faf9fd; border: 2rpx solid transparent;
+  transition: transform 0.15s ease;
+}
+.bag-card:active { transform: scale(0.95); }
+.bag-card.locked { opacity: 0.72; }
+.bag-card.equipped { border-color: #a78cff; background: #f6f3ff; }
+.bg-icon {
+  width: 66rpx; height: 66rpx; line-height: 66rpx; text-align: center;
+  border-radius: 18rpx; font-size: 34rpx; font-weight: 700;
+}
+.bg-name { margin-top: 12rpx; color: #2a2252; font-size: 20rpx; font-weight: 600; text-align: center; }
+.bg-rarity { margin-top: 4rpx; font-size: 17rpx; }
+.bg-eq { margin-top: 8rpx; color: #6f5ce8; font-size: 17rpx; font-weight: 700; }
+.bg-lock {
+  margin-top: 8rpx; max-width: 100%; color: #b4aec6; font-size: 15rpx; text-align: center;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.bag-foot { padding: 22rpx 8rpx 8rpx; color: #a09ab8; font-size: 19rpx; line-height: 1.7; text-align: center; }
+
+/* 物品详情弹层 */
+.item-modal { padding: 0 0 36rpx; overflow: hidden; }
+.im-hero {
+  display: flex; height: 190rpx; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10rpx;
+  margin: -36rpx -36rpx 26rpx;
+}
+.im-icon { font-size: 76rpx; font-weight: 700; line-height: 1; }
+.im-rarity { font-size: 20rpx; letter-spacing: 2rpx; }
+.item-modal .modal-title, .skill-modal .modal-sub { margin-left: 32rpx; margin-right: 32rpx; }
+.im-lock {
+  display: block; margin: 12rpx 32rpx 0; padding: 10rpx 16rpx; border-radius: 12rpx;
+  background: #fff5e3; color: #b07a18; font-size: 21rpx;
+}
+.im-desc { display: block; margin: 14rpx 32rpx 0; color: #5a5573; font-size: 24rpx; line-height: 1.7; }
+.im-pas { margin: 18rpx 32rpx 0; padding: 18rpx 20rpx; border-radius: 16rpx; background: #f5f2ff; }
+.im-pas-label { display: block; color: #a09ab8; font-size: 18rpx; letter-spacing: 1rpx; }
+.im-pas-text { display: block; margin-top: 8rpx; color: #5a49c4; font-size: 23rpx; line-height: 1.6; font-weight: 600; }
+.item-modal .modal-actions, .skill-modal .modal-actions, .bind-modal .modal-actions { margin-left: 32rpx; margin-right: 32rpx; }
+.im-delete { display: block; margin-top: 22rpx; color: #e05a5a; font-size: 21rpx; text-align: center; }
+.chip-grid { display: flex; flex-wrap: wrap; gap: 12rpx; }
+
+/* 技能：Dreyfus 五阶与技能卡 */
+.skill-stat-row { display: flex; margin-top: 20rpx; }
+.ss-item { flex: 1; display: flex; flex-direction: column; }
+.ss-num { color: #ffffff; font-size: 30rpx; font-weight: 800; }
+.ss-label { margin-top: 2rpx; color: rgba(255, 255, 255, 0.58); font-size: 18rpx; }
+.stage-legend {
+  display: flex; margin-top: 18rpx; padding: 14rpx 10rpx; border-radius: 18rpx;
+  background: #ffffff; box-shadow: 0 4rpx 16rpx rgba(26, 22, 51, 0.04);
+}
+.sl-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4rpx; opacity: 0.42; }
+.sl-item.on { opacity: 1; }
+.sl-mark { color: #6f5ce8; font-size: 24rpx; font-weight: 800; }
+.sl-name { color: #6b6585; font-size: 17rpx; }
+.sl-item.on .sl-name { color: #5a49c4; font-weight: 700; }
+
+.skill-domain {
+  margin-top: 20rpx; overflow: hidden; border-radius: 24rpx;
+  background: #ffffff; box-shadow: 0 4rpx 16rpx rgba(26, 22, 51, 0.04);
+}
+.sd-head { display: flex; padding: 20rpx 22rpx; align-items: center; border-bottom: 2rpx solid #f2f0f8; }
+.sd-icon {
+  display: flex; width: 52rpx; height: 52rpx; align-items: center; justify-content: center;
+  border-radius: 14rpx; font-size: 28rpx; font-weight: 700;
+}
+.sd-meta { display: flex; margin-left: 14rpx; flex: 1; flex-direction: column; min-width: 0; }
+.sd-name { color: #2a2252; font-size: 25rpx; font-weight: 700; }
+.sd-sub { margin-top: 4rpx; color: #a09ab8; font-size: 18rpx; }
+.sd-count { color: #6f5ce8; font-size: 21rpx; font-weight: 700; }
+.skill-list { display: flex; flex-direction: column; padding: 0 22rpx 6rpx; }
+.skill-card { padding: 20rpx 0; border-bottom: 2rpx solid #f5f4fa; }
+.skill-card:last-child { border-bottom: none; }
+.sc-top { display: flex; align-items: center; }
+.sc-icon {
+  display: flex; width: 62rpx; height: 62rpx; align-items: center; justify-content: center;
+  border-radius: 17rpx; font-size: 30rpx; font-weight: 700;
+}
+.sc-meta { display: flex; margin-left: 14rpx; flex: 1; flex-direction: column; min-width: 0; }
+.sc-name { color: #17152b; font-size: 25rpx; font-weight: 700; }
+.sc-stage { margin-top: 4rpx; color: #8a85a5; font-size: 19rpx; }
+.sc-xp { color: #a09ab8; font-size: 18rpx; }
+.sc-bar { height: 8rpx; margin-top: 14rpx; overflow: hidden; border-radius: 8rpx; background: #eeecf8; }
+.sc-fill { height: 100%; border-radius: 8rpx; }
+.sc-drill {
+  display: block; margin-top: 14rpx; padding: 12rpx 16rpx; border-radius: 14rpx;
+  background: #f8f7fc; color: #5a5573; font-size: 20rpx; line-height: 1.6;
+}
+.sc-foot { display: flex; margin-top: 12rpx; align-items: center; justify-content: space-between; }
+.sc-linked { color: #6f5ce8; font-size: 18rpx; }
+.sc-linked.dim { color: #b4aec6; }
+.sc-next { color: #a09ab8; font-size: 18rpx; }
+
+/* 技能详情弹层 */
+.skill-modal { padding: 0 0 36rpx; }
+.sm-hero {
+  display: flex; align-items: center; gap: 18rpx;
+  margin: -36rpx -36rpx 22rpx; padding: 30rpx 32rpx;
+}
+.sm-icon { font-size: 56rpx; font-weight: 700; }
+.sm-title { display: flex; flex-direction: column; }
+.sm-name { color: #17152b; font-size: 32rpx; font-weight: 800; }
+.sm-domain { margin-top: 4rpx; color: #6b6585; font-size: 19rpx; }
+.skill-modal .sc-bar { margin: 18rpx 32rpx 0; }
+.sm-stage-row { display: flex; margin: 0 32rpx; align-items: center; justify-content: space-between; }
+.sm-stage { color: #5a49c4; font-size: 24rpx; font-weight: 700; }
+.sm-xp { color: #8a85a5; font-size: 19rpx; }
+.sm-behavior { display: block; margin: 18rpx 32rpx 0; color: #5a5573; font-size: 22rpx; line-height: 1.7; }
+.sm-drill { margin: 18rpx 32rpx 0; padding: 18rpx 20rpx; border-radius: 16rpx; background: #f8f7fc; }
+.sm-drill-label { display: block; color: #a09ab8; font-size: 18rpx; letter-spacing: 1rpx; }
+.sm-drill-text { display: block; margin-top: 8rpx; color: #3a3456; font-size: 23rpx; line-height: 1.6; font-weight: 600; }
+.sm-log { margin: 22rpx 32rpx 0; }
+.sm-log-title { display: block; color: #a09ab8; font-size: 18rpx; letter-spacing: 1rpx; }
+.sm-log-row { display: flex; padding: 12rpx 0; align-items: center; border-bottom: 2rpx solid #f5f4fa; }
+.sm-log-reason { flex: 1; color: #6b6585; font-size: 21rpx; }
+.sm-log-xp { color: #6f5ce8; font-size: 21rpx; font-weight: 700; }
+.field-textarea {
+  box-sizing: border-box; width: 100%; min-height: 140rpx; padding: 18rpx 22rpx;
+  border-radius: 16rpx; background: #f6f6fa; color: #17152b; font-size: 26rpx; line-height: 1.6;
+}
+.bind-list { max-height: 52vh; overflow-y: auto; }
+.bind-item {
+  margin-top: 14rpx; padding: 20rpx 22rpx; border-radius: 16rpx;
+  background: #f7f6fd; color: #2a2252; font-size: 25rpx; font-weight: 600;
+}
