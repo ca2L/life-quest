@@ -2,8 +2,9 @@ const {
   questAccess, checkinAccess, profileAccess, footprintAccess,
   levelFromXp, checkInQuest,
 } = require('../../utils/store')
-const { CHAPTERS, chapterStats, calcStreak, buildBadges } = require('../../utils/gamification')
-// 三个并列板块共用同一份任务/打卡数据：背包看产出，技能看积累，任务看推进。
+const { CHAPTERS, chapterStats, calcStreak } = require('../../utils/gamification')
+// 三个并列板块：任务是待办清单，背包是真实物品台账，技能是真实能力档案。
+// 背包/技能不因任务自动升级或掉落，只在打卡时给关联能力留一条实践记录。
 const inventory = require('../../utils/inventory')
 const skills = require('../../utils/skills')
 
@@ -36,38 +37,41 @@ Page({
     // 未登录时可直接浏览背包和技能（本地空数据），登录流程不受影响
     guestPreview: false,
     loadError: '',
-    // 三个并列板块：quest / bag / skill
+    // 三个并列板块：任务 / 背包（物品台账）/ 技能（能力档案）
     boardTab: 'quest',
     boardTabs: [
-      { key: 'quest', name: '任务', icon: '⚔', sub: '推进主线' },
-      { key: 'bag', name: '背包', icon: '◈', sub: '查看收获' },
-      { key: 'skill', name: '技能', icon: '❖', sub: '刻意练习' },
+      { key: 'quest', name: '任务', icon: '☑', sub: '推进清单' },
+      { key: 'bag', name: '背包', icon: '▣', sub: '物品台账' },
+      { key: 'skill', name: '技能', icon: '❖', sub: '能力档案' },
     ],
     invData: null,
-    equippedView: [null, null, null],
-    passiveText: '',
+    invFilter: 'all',
+    invGroups: [],
     skillData: null,
     skillOptions: [],
-    badgeSummary: null,
     checkins: [],
     profile: null,
     streakBest: 0,
     footprintCount: 0,
-    // 背包弹层
+    // 背包弹层：物品台账
     invItem: null,
     invFormOpen: false,
-    invForm: { name: '', icon: '✦', cat: 'material', rarity: 'common', desc: '', pas: '' },
+    invEditId: '',
+    invForm: { name: '', icon: '✦', cat: 'home', location: '', status: 'using', value: '', bought: '', note: '' },
     invFormError: '',
     invCats: inventory.CATEGORIES,
-    invRarity: inventory.RARITY,
-    // 技能弹层
+    invStatuses: inventory.STATUSES,
+    invSuggestions: inventory.SUGGESTIONS,
+    // 技能弹层：能力档案
     skillItem: null,
     skillFormOpen: false,
-    skillForm: { name: '', icon: '✦', domain: 'hard', drills: '', desc: '' },
+    skillEditId: '',
+    skillForm: { name: '', icon: '✦', domain: 'hard', level: 'know', desc: '', evidence: '' },
     skillFormError: '',
     skillDomains: skills.DOMAINS,
-    skillStages: skills.STAGES,
+    skillLevels: skills.LEVELS,
     skillLogs: [],
+    practiceNote: '',
     bindQuestId: '',
     bindQuestTitle: '',
     quests: [],
@@ -120,15 +124,9 @@ Page({
     await this.restore()
   },
 
-  // 未登录先体验：不碰云端，用本地空数据渲染三个板块，看过了再登录。
+  // 未登录先体验：不碰云端，用本地台账渲染三个板块，看过了再登录。
   enterGuestPreview() {
     // 必须在同一帧把 invData/skillData 给全，否则 boardTab 先切到背包时模板会读到 null。
-    const sk = skills.all({ quests: [] })
-    const inv = inventory.all({
-      quests: [], checkins: [], profile: null,
-      streak: { best: 0 }, level: levelFromXp(0), badges: { list: [] },
-      footprints: [], skillActive: sk.stats.active,
-    })
     this.setData({
       guestPreview: true,
       authState: 'guest',
@@ -140,11 +138,6 @@ Page({
       footprintCount: 0,
       totalXp: 0,
       level: 1,
-      invData: inv,
-      equippedView: [null, null, null],
-      passiveText: '',
-      skillData: sk,
-      skillOptions: sk.items.map((x) => ({ id: x.id, name: x.name, icon: x.icon })),
     }, () => this.refreshBoards())
   },
 
@@ -194,27 +187,10 @@ Page({
     })
   },
 
-  // 背包与技能全部从当前任务数据派生，不额外发请求，也不手填解锁状态。
+  // 背包与技能是本地台账，不随任务派生；只把任务关联的能力名回填到任务卡。
   refreshBoards() {
-    const levelInfo = levelFromXp(this.data.totalXp)
-    const badges = buildBadges({
-      quests: this.data.quests,
-      checkins: this.data.checkins,
-      profile: this.data.profile,
-      streak: { current: this.data.streak, best: this.data.streakBest },
-      level: this.data.level,
-    })
-    const sk = skills.all({ quests: this.data.quests })
-    const inv = inventory.all({
-      quests: this.data.quests,
-      checkins: this.data.checkins,
-      profile: this.data.profile,
-      streak: { best: this.data.streakBest },
-      level: levelInfo,
-      badges,
-      footprints: new Array(this.data.footprintCount),
-      skillActive: sk.stats.active,
-    })
+    const sk = skills.all()
+    const inv = inventory.all()
     const questMap = sk.questMap
     const quests = this.data.quests.map((q) => {
       const sid = questMap[q.id]
@@ -224,20 +200,30 @@ Page({
         skillIcon: linked ? linked.icon : '',
       })
     })
-    // 三个装备槽预先展开成物品对象，WXML 不做动态下标（真机不可靠）
-    const equippedView = [0, 1, 2].map((i) => {
-      const id = inv.equipped[i]
-      return id ? (inv.items.filter((x) => x.id === id)[0] || null) : null
-    })
     this.setData({
       quests,
       invData: inv,
-      equippedView,
-      passiveText: equippedView.filter(Boolean).map((x) => x.pas).filter(Boolean).join(' · '),
       skillData: sk,
-      badgeSummary: { unlockedCount: badges.unlockedCount, total: badges.total },
       skillOptions: sk.items.map((x) => ({ id: x.id, name: x.name, icon: x.icon })),
-    }, () => this.buildGroups())
+    }, () => { this.buildGroups(); this.buildInvGroups() })
+  },
+
+  // 背包按分类分组、按状态筛选；每项计数预先算好，WXML 不做对象动态下标。
+  buildInvGroups() {
+    const inv = this.data.invData
+    if (!inv) return
+    const f = this.data.invFilter
+    const rows = inv.items.filter((x) => f === 'all' || x.status === f)
+    const groups = inv.categories.map((c) => {
+      const items = rows.filter((x) => x.cat === c.key)
+      return Object.assign({}, c, { items, shown: items.length })
+    }).filter((g) => g.shown > 0)
+    this.setData({ invGroups: groups })
+  },
+
+  setInvFilter(event) {
+    const key = event.currentTarget.dataset.key || 'all'
+    this.setData({ invFilter: key }, () => this.buildInvGroups())
   },
 
   switchBoardTab(event) {
@@ -348,7 +334,7 @@ Page({
       : await questAccess.create(payload)
     this.setData({ submitting: false })
     if (res.error) { this.setData({ formError: res.error.message || '保存失败' }); return }
-    // 技能关联存本地映射，不写云端表列；换技能时打卡经验会流向新的技能。
+    // 能力关联存本地映射，不写云端表列；换能力时实践记录会流向新的能力。
     try {
       const qid = editing ? this.data.editingId : (res.data && res.data.id)
       if (qid) skills.bindQuest(qid, f.skillId || '')
@@ -396,11 +382,11 @@ Page({
       } else {
         wx.showToast({ title: '打卡成功', icon: 'success' })
       }
-      // 技能联动：一次有效打卡 +10，任务完成额外 +30；本地记账失败不影响任务流程。
+      // 能力联动：一次有效打卡只留一条实践记录，不产生经验或自动升级。
       try {
         const sid = skills.skillOfQuest(q.id)
-        if (sid) skills.recordQuest(q.id, sid, !!res.isDone)
-      } catch (e) { /* 忽略技能记账失败 */ }
+        if (sid) skills.recordQuest(q.id, sid, q.title)
+      } catch (e) { /* 忽略实践记录失败 */ }
       await this.loadQuests()
     } finally {
       this._checkingIn = false
@@ -487,28 +473,7 @@ Page({
     })
   },
 
-  // ===== 背包 =====
-  boardCtx() {
-    const levelInfo = levelFromXp(this.data.totalXp)
-    const badges = buildBadges({
-      quests: this.data.quests,
-      checkins: this.data.checkins,
-      profile: this.data.profile,
-      streak: { current: this.data.streak, best: this.data.streakBest },
-      level: this.data.level,
-    })
-    return {
-      quests: this.data.quests,
-      checkins: this.data.checkins,
-      profile: this.data.profile,
-      streak: { best: this.data.streakBest },
-      level: levelInfo,
-      badges,
-      footprints: new Array(this.data.footprintCount),
-      skillActive: skills.all().stats.active,
-    }
-  },
-
+  // ===== 背包：真实物品台账 =====
   openInvItem(event) {
     const id = event.currentTarget.dataset.id
     const item = (this.data.invData.items || []).filter((x) => x.id === id)[0]
@@ -517,19 +482,25 @@ Page({
 
   closeInvItem() { this.setData({ invItem: null }) },
 
-  toggleEquip(event) {
-    const id = event.currentTarget.dataset.id
-    const res = inventory.toggleEquip(id, this.boardCtx())
-    if (!res.ok) { wx.showToast({ title: res.reason, icon: 'none' }); return }
-    this.refreshBoards()
-    wx.showToast({ title: res.equippedNow ? '已装备' : '已卸下', icon: 'success' })
-  },
-
   openInvForm() {
     this.setData({
       invFormOpen: true,
-      invForm: { name: '', icon: '✦', cat: 'material', rarity: 'common', desc: '', pas: '' },
+      invEditId: '',
+      invForm: { name: '', icon: '✦', cat: 'home', location: '', status: 'using', value: '', bought: '', note: '' },
       invFormError: '',
+    })
+  },
+
+  editInvItem() {
+    const it = this.data.invItem
+    if (!it) return
+    this.setData({
+      invFormOpen: true, invEditId: it.id, invItem: null, invFormError: '',
+      invForm: {
+        name: it.name || '', icon: it.icon || '✦', cat: it.cat || 'home',
+        location: it.location || '', status: it.status || 'using',
+        value: it.value || '', bought: it.bought || '', note: it.note || '',
+      },
     })
   },
 
@@ -541,36 +512,47 @@ Page({
   },
 
   selectInvCat(event) { this.setData({ 'invForm.cat': event.currentTarget.dataset.key }) },
-  selectInvRarity(event) { this.setData({ 'invForm.rarity': event.currentTarget.dataset.key }) },
+  selectInvStatus(event) { this.setData({ 'invForm.status': event.currentTarget.dataset.key }) },
+
+  pickSuggestion(event) {
+    const s = this.data.invSuggestions[Number(event.currentTarget.dataset.index)]
+    if (!s) return
+    this.setData({
+      'invForm.name': s.name, 'invForm.icon': s.icon, 'invForm.cat': s.cat, invFormError: '',
+    })
+  },
 
   submitInvForm() {
-    const res = inventory.addCustom(this.data.invForm)
+    const f = this.data.invForm
+    const editing = !!this.data.invEditId
+    const res = editing ? inventory.update(this.data.invEditId, f) : inventory.add(f)
     if (!res.ok) { this.setData({ invFormError: res.reason }); return }
+    this.setData({ invFormOpen: false, invEditId: '' })
     this.refreshBoards()
-    this.setData({ invFormOpen: false })
-    wx.showToast({ title: '已放进背包', icon: 'success' })
+    wx.showToast({ title: editing ? '已更新' : '已记入台账', icon: 'success' })
   },
 
   deleteInvItem(event) {
-    const id = event.currentTarget.dataset.id
+    const id = event.currentTarget.dataset.id || this.data.invEditId
     wx.showModal({
-      title: '移出背包',
-      content: '确定移出这件物品吗？图鉴里的原始条目不受影响。',
+      title: '移出台账',
+      content: '确定删除这件物品的记录吗？删除后无法恢复。',
       success: (r) => {
         if (!r.confirm) return
-        inventory.removeCustom(id)
-        this.setData({ invItem: null })
+        inventory.remove(id)
+        this.setData({ invItem: null, invFormOpen: false })
         this.refreshBoards()
+        wx.showToast({ title: '已移除', icon: 'success' })
       },
     })
   },
 
-  // ===== 技能 =====
+  // ===== 技能：真实能力档案 =====
   openSkill(event) {
     const id = event.currentTarget.dataset.id
     const item = (this.data.skillData.items || []).filter((x) => x.id === id)[0]
     if (!item) return
-    this.setData({ skillItem: item, skillLogs: skills.logsOf(id, 6) })
+    this.setData({ skillItem: item, skillLogs: skills.logsOf(id, 6), practiceNote: '' })
   },
 
   closeSkill() { this.setData({ skillItem: null }) },
@@ -580,20 +562,57 @@ Page({
     this.setData({ skillItem: item || null, skillLogs: skills.logsOf(id, 6) })
   },
 
-  doPractice(event) {
-    const id = event.currentTarget.dataset.id
-    const res = skills.recordPractice(id)
+  claimSkill(event) {
+    const id = event.currentTarget.dataset.id || (this.data.skillItem && this.data.skillItem.id)
+    if (!id) return
+    const res = skills.claim(id)
     if (!res.ok) { wx.showToast({ title: res.reason, icon: 'none' }); return }
     this.refreshBoards()
     this.syncSkillItem(id)
-    wx.showToast({ title: '练习已记录 +20', icon: 'success' })
+    wx.showToast({ title: '已加入你的能力档案', icon: 'success' })
+  },
+
+  selectLevel(event) {
+    const id = event.currentTarget.dataset.id || (this.data.skillItem && this.data.skillItem.id)
+    const level = event.currentTarget.dataset.level
+    if (!id || !level) return
+    skills.setLevel(id, level)
+    this.refreshBoards()
+    this.syncSkillItem(id)
+    wx.showToast({ title: '熟练度已更新', icon: 'success' })
+  },
+
+  onPracticeNote(event) { this.setData({ practiceNote: event.detail.value }) },
+
+  doPractice(event) {
+    const id = event.currentTarget.dataset.id || (this.data.skillItem && this.data.skillItem.id)
+    if (!id) return
+    const res = skills.recordPractice(id, this.data.practiceNote)
+    if (!res.ok) { wx.showToast({ title: res.reason, icon: 'none' }); return }
+    this.refreshBoards()
+    this.setData({ practiceNote: '' })
+    this.syncSkillItem(id)
+    wx.showToast({ title: '已记一次实践', icon: 'success' })
   },
 
   openSkillForm() {
     this.setData({
       skillFormOpen: true,
-      skillForm: { name: '', icon: '✦', domain: 'hard', drills: '', desc: '' },
+      skillEditId: '',
+      skillForm: { name: '', icon: '✦', domain: 'hard', level: 'know', desc: '', evidence: '' },
       skillFormError: '',
+    })
+  },
+
+  editSkill() {
+    const it = this.data.skillItem
+    if (!it) return
+    this.setData({
+      skillFormOpen: true, skillEditId: it.id, skillItem: null, skillFormError: '',
+      skillForm: {
+        name: it.name || '', icon: it.icon || '✦', domain: it.domain || 'hard',
+        level: it.level || 'know', desc: it.desc || '', evidence: it.evidence || '',
+      },
     })
   },
 
@@ -605,25 +624,35 @@ Page({
   },
 
   selectSkillDomain(event) { this.setData({ 'skillForm.domain': event.currentTarget.dataset.key }) },
+  selectSkillLevel(event) { this.setData({ 'skillForm.level': event.currentTarget.dataset.key }) },
 
   submitSkillForm() {
-    const res = skills.addCustom(this.data.skillForm)
-    if (!res.ok) { this.setData({ skillFormError: res.reason }); return }
+    const f = this.data.skillForm
+    if (this.data.skillEditId) {
+      const res = skills.update(this.data.skillEditId, f)
+      if (!res.ok) { this.setData({ skillFormError: res.reason }); return }
+    } else {
+      const res = skills.addCustom(f)
+      if (!res.ok) { this.setData({ skillFormError: res.reason }); return }
+    }
+    const id = this.data.skillEditId
+    this.setData({ skillFormOpen: false, skillEditId: '' })
     this.refreshBoards()
-    this.setData({ skillFormOpen: false })
-    wx.showToast({ title: '技能已创建', icon: 'success' })
+    wx.showToast({ title: '已保存到能力档案', icon: 'success' })
+    if (id) this.syncSkillItem(id)
   },
 
   deleteSkill(event) {
-    const id = event.currentTarget.dataset.id
+    const id = event.currentTarget.dataset.id || (this.data.skillItem && this.data.skillItem.id)
     wx.showModal({
-      title: '删除技能',
-      content: '这会同时清除该技能的经验记录和任务关联，确定吗？',
+      title: '移出能力档案',
+      content: '这会同时清除这条能力的实践记录和任务关联，确定吗？',
       success: (r) => {
         if (!r.confirm) return
-        skills.removeCustom(id)
-        this.setData({ skillItem: null })
+        skills.remove(id)
+        this.setData({ skillItem: null, skillFormOpen: false })
         this.refreshBoards()
+        wx.showToast({ title: '已移除', icon: 'success' })
       },
     })
   },
@@ -643,6 +672,6 @@ Page({
     skills.bindQuest(this.data.bindQuestId, id)
     this.setData({ bindQuestId: '' })
     this.refreshBoards()
-    wx.showToast({ title: id ? '已关联技能' : '已取消关联', icon: 'success' })
+    wx.showToast({ title: id ? '已关联能力' : '已取消关联', icon: 'success' })
   },
 })
