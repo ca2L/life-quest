@@ -345,7 +345,7 @@
       </view>
       <text class="section-badge">{{guides.length}} 份 · {{totalCards}} 张卡</text>
     </view>
-    <text class="guide-intro">三份开源指南按真实章节、菜谱与课程全部拆成卡片，点进去像翻书一样读，还能全书搜索；完整正文见原仓库。</text>
+    <text class="guide-intro">{{guides.length}} 份开源指南按真实章节、菜谱、课程与每日句全部拆成卡片，点进去像翻书一样读，还能全书搜索；完整正文见原仓库。</text>
 
     <!-- 继续阅读：微信读书式，从上次读到的位置接着读（只读已有进度） -->
     <view wx:if="{{continueReading}}" class="continue-card" data-guide="{{continueReading.guide}}" data-no="{{continueReading.no}}" bindtap="openReader">
@@ -404,7 +404,7 @@
       </view>
       <text class="section-badge">{{todayKey}} · 随机</text>
     </view>
-    <text class="guide-intro">每天从 {{totalCards}} 张卡里抽 6 张（三份各 2 张），同一天不变、跨天换一批；点卡片翻页，点下方「照着做」直接看这一篇的正文（食材 / 做法 / 步骤）。</text>
+    <text class="guide-intro">每天从 {{totalCards}} 张卡里抽 6 张（{{guides.length}} 份轮流出，卡片多的不会刷屏），同一天不变、跨天换一批；点卡片翻页，点下方「照着做」直接看这一篇的正文。</text>
     <view class="pick-grid">
       <view class="pick-card pc-{{item.guide}}" wx:for="{{todayPicks}}" wx:for-index="pi" wx:key="pi"
         data-guide="{{item.guide}}" data-no="{{item.no}}" bindtap="openReader">
@@ -551,6 +551,61 @@
             </view>
           </view>
 
+          <!-- ===== 美日游戏速递：美/日双频道，信源来自开源项目 AIHOT 整理的海外媒体清单 ===== -->
+          <view class="section-head">
+            <view class="section-title-wrap">
+              <text class="section-eyebrow">US / JP GAME WIRE · 速递</text>
+              <text class="section-title">美日游戏速递</text>
+            </view>
+            <text class="section-badge">更新 {{newsUpdatedAt}}</text>
+          </view>
+          <text class="guide-intro">只收美国和日本两地的游戏消息：美服看 PC Gamer、VGC、Gematsu，日服看 4Gamer、AUTOMATON。每条都有中文摘要和原文直链，点开可复制到浏览器核对。</text>
+
+          <view class="news-chan-row">
+            <view class="news-chan {{newsChannel === item.key ? 'active' : ''}}" wx:for="{{newsChannels}}" wx:key="key"
+              data-key="{{item.key}}" bindtap="setNewsChannel">
+              <text class="nc-icon">{{item.icon}}</text>
+              <view class="nc-text">
+                <text class="nc-name">{{item.name}} · {{newsCounts[item.key]}} 条</text>
+                <text class="nc-desc">{{item.desc}}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 今日头条 -->
+          <view wx:if="{{newsHead}}" class="news-hero" data-id="{{newsHead.id}}" bindtap="openNews">
+            <view class="nh-top">
+              <text class="nh-badge">{{newsHead.chIcon}} {{newsHead.source}}</text>
+              <text class="nh-date">{{newsHead.date}}</text>
+            </view>
+            <text class="nh-title">{{newsHead.title}}</text>
+            <text class="nh-summary">{{newsHead.summary}}</text>
+            <view class="nh-foot">
+              <text class="nh-tag">{{newsHead.tag}}</text>
+              <text class="nh-cta">读这条 →</text>
+            </view>
+          </view>
+
+          <!-- 列表 -->
+          <view class="news-list">
+            <view class="news-row" wx:for="{{newsList}}" wx:key="id" data-id="{{item.id}}" bindtap="openNews">
+              <view class="nr-side">
+                <text class="nr-date">{{item.date}}</text>
+                <text class="nr-src">{{item.source}}</text>
+              </view>
+              <view class="nr-body">
+                <text class="nr-title">{{item.title}}</text>
+                <text class="nr-summary">{{item.summary}}</text>
+              </view>
+              <text class="nr-arrow">›</text>
+            </view>
+          </view>
+
+          <view class="news-source">
+            <text class="ns-line">信源清单参考开源项目 Skongy/AIHOT（docs/sources.md）· RSS 为公开标准，任何阅读器都能订阅</text>
+            <text class="ns-line dim">个人主体无法把境外站点加入 request 合法域名，所以这里是带原文链接的快照；点开任一条可复制原文地址查看最新进展。</text>
+          </view>
+
           <!-- 随机一款：分类内随机抽 -->
           <view class="section-head">
             <view class="section-title-wrap">
@@ -680,6 +735,31 @@
             <view wx:if="{{activeGame.prompt}}" class="gds-btn" data-type="prompt" catchtap="copyGameLink">✨ 获取 Prompt</view>
             <view wx:if="{{activeGame.source}}" class="gds-btn" data-type="source" catchtap="copyGameLink">源码链接</view>
             <view class="gds-btn ghost" data-type="repo" catchtap="copyGameLink">开源仓库</view>
+          </view>
+        </scroll-view>
+      </view>
+    </view>
+
+    <!-- 速递详情：中文摘要 + 原文直链 -->
+    <view wx:if="{{newsSheetOpen && activeNews}}" class="game-detail-mask" bindtap="closeNews">
+      <view class="game-detail-sheet news-sheet" catchtap="noop">
+        <view class="gds-handle"></view>
+        <view class="gds-head">
+          <view class="gds-icon news-icon">{{activeNews.ch === 'us' ? '🇺🇸' : '🇯🇵'}}</view>
+          <view class="gds-head-text">
+            <text class="gds-eyebrow">{{activeNews.source}} · {{activeNews.date}} · {{activeNews.tag}}</text>
+            <text class="gds-title news-title">{{activeNews.title}}</text>
+            <text class="gds-author">{{activeNews.ch === 'us' ? '美服' : '日服'}}速递</text>
+          </view>
+          <text class="gds-close" catchtap="closeNews">×</text>
+        </view>
+        <scroll-view scroll-y class="gds-body">
+          <text class="news-orig">{{activeNews.orig}}</text>
+          <text class="gds-desc">{{activeNews.summary}}</text>
+          <text class="gds-note">摘要为本项目翻译整理，不是原文全文；细节与后续更新以原文为准。</text>
+          <view class="gds-actions">
+            <view class="gds-btn primary" data-type="url" catchtap="copyNewsLink">复制原文链接 · 去浏览器</view>
+            <view class="gds-btn ghost" data-type="source" catchtap="copyNewsLink">复制 {{activeNews.source}} 首页</view>
           </view>
         </scroll-view>
       </view>

@@ -50,6 +50,22 @@ const GUIDES = [
     tip: '配套站点 csdiy.wiki 可直接在线阅读，比翻仓库 README 更顺手。',
     note: 'GitHub 检索结论：没有精确名为「技能指南」的标杆仓库，选取了中文社区最贴近「技能学习路径」的高星项目；如需换成交互式技能路线图（nilbuild/developer-roadmap，37.3万★）可随时替换。',
   },
+  {
+    id: 'poem',
+    icon: '🌾',
+    title: '诗和远方',
+    subtitle: 'Wisdom-Drop',
+    repo: 'AmariahAK/wisdom-drop',
+    url: 'https://github.com/AmariahAK/wisdom-drop',
+    stars: '2',
+    starsExact: '2',
+    lang: 'Markdown',
+    tag: '心境与远方',
+    brief: '每天一条手挑的句子，斯多葛、禅、存在主义与东方智慧',
+    fullDesc: 'Wisdom-Drop 是一个用 GitHub Actions 维护的每日语录库：每天 6:00 UTC 从队列里发一条手挑的句子，写进当年的 markdown 归档，两年已积累 480 多条。主题覆盖斯多葛（马可·奥勒留、爱比克泰德、塞涅卡）、存在主义（加缪、克尔凯郭尔）、禅与 mindfulness、武士道，以及作者的原创短句。',
+    tip: '它不是鸡汤合集：每条都有作者与主题标签，适合当「今天想什么」的入口。',
+    note: 'star 数确实很少（2★），但它是 GitHub 上唯一名称与形态都精确匹配「wisdom-drop」的每日语录归档项目，所以照用；本项目的 64 张卡片从中选了 8 个主题重编，中文译文与解读为自行整理。',
+  },
 ]
 
 module.exports = { GUIDES }

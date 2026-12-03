@@ -57,7 +57,7 @@ Page({
 
   onLoad(options) {
     const o = options || {}
-    const valid = ['live', 'cook', 'skill']
+    const valid = ['live', 'cook', 'skill', 'poem']
     const guide = valid.indexOf(o.guide) >= 0 ? o.guide : 'live'
     const savedProgress = readStore(PROGRESS_KEY, {}) || {}
     const start = o.no ? indexOfCard(guide, o.no) : (Number(savedProgress[guide]) || 0)

@@ -551,6 +551,33 @@ Page({
     wx.setClipboardData({ data: text, success: () => this.toast(tip) })
   },
 
+    // 实体图多级兜底：代理 → 原图 → 空（卡片自动回落到类目色块 + logo/字标）
+    onPhotoError(event) {
+      const ds = event.currentTarget.dataset || {}
+      const slug = ds.slug
+      const from = ds.from || ''
+      if (!slug) return
+      const base = vehicles.bySlug(slug)
+      if (!base) return
+      const tries = this._photoTry || (this._photoTry = {})
+      const i = tries[slug] || 0
+      const next = base.photoUrls[i + 1] || ''
+      tries[slug] = i + 1
+      const patch = {}
+      const swap = (list) => (list || []).map((x) => (x.slug === slug
+        ? Object.assign({}, x, { photo: next, hasPhoto: !!next })
+        : x))
+      if (from === 'daily') patch.vehDaily = swap(this.data.vehDaily)
+      else if (from === 'grid') patch.vehBrands = swap(this.data.vehBrands)
+      if (this.data.vehDetail && this.data.vehDetail.slug === slug) {
+        patch.vehDetail = Object.assign({}, this.data.vehDetail, { photo: next, hasPhoto: !!next })
+      }
+      if (this.data.vehRecogBrand && this.data.vehRecogBrand.slug === slug) {
+        patch.vehRecogBrand = Object.assign({}, this.data.vehRecogBrand, { photo: next, hasPhoto: !!next })
+      }
+      if (Object.keys(patch).length) this.setData(patch)
+    },
+
     // logo 多级兜底：主链接失败→备用链接→字标（不拿相似图冒充）
     onLogoError(event) {
       const ds = event.currentTarget.dataset || {}

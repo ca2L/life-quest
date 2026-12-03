@@ -319,7 +319,9 @@ const SKILL = [
   },
 ]
 
-const CONTENTS = { cook: COOK, live: LIVE, skill: SKILL }
+const { POEM } = require('./poem-content')
+
+const CONTENTS = { cook: COOK, live: LIVE, skill: SKILL, poem: POEM }
 
 function contentOf(guideId) {
   return CONTENTS[guideId] || []

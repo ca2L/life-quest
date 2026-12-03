@@ -20,6 +20,8 @@ const dailyRecommend = require('../../utils/daily-recommend')
 const randomWalk = require('../../utils/random-walk')
 // 人生游戏库：awesome-fable-5.2 的 128 款开源小游戏，数据全量内置、离线可用
 const fableGames = require('../../utils/fable-games')
+// 美日游戏速递：开源信源清单（Skongy/AIHOT）整理的美/日媒体，内置快照 + 原文直链
+const gameNews = require('../../utils/game-news')
 
 // 每日快捷指令：张潇雨随机漫步日历（iOS 快捷指令，小程序只能复制链接唤起）
 const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/970bdef001e046f2a4ea697846331d17'
@@ -136,6 +138,16 @@ Page({
     gameStats: fableGames.stats(),
     gameSheetOpen: false,
     activeGame: null,
+    // 美日游戏速递
+    newsChannels: gameNews.CHANNELS,
+    newsChannel: 'us',
+    newsCounts: gameNews.counts(),
+    newsList: [],
+    newsHead: null,
+    newsUpdatedAt: gameNews.UPDATED_AT,
+    newsSheetOpen: false,
+    activeNews: null,
+    newsSources: gameNews.SOURCES,
     // 每日推荐
     recommendItems: [],
     recommendNote: '',
@@ -162,6 +174,7 @@ Page({
     this.loadDailyPicks()
     // 游戏库：一次取全量，筛选/搜索在本地做，不产生网络请求
     this.setData({ gameList: fableGames.all() })
+    this.loadNews('us')
     this.setData({ walkCount: randomWalk.count() })
     this.loadContinueReading()
     // 订阅全局播放器：页面只负责把状态画出来，真正的播放在模块单例里
@@ -1477,6 +1490,45 @@ Page({
 
   closeGame() {
     this.setData({ gameSheetOpen: false })
+  },
+
+  // ===== 美日游戏速递 =====
+  loadNews(channel) {
+    const ch = channel || this.data.newsChannel || 'us'
+    this.setData({
+      newsChannel: ch,
+      newsList: gameNews.byChannel(ch),
+      newsHead: gameNews.headline(ch),
+    })
+  },
+
+  setNewsChannel(event) {
+    const ch = event.currentTarget.dataset.key
+    if (!ch || ch === this.data.newsChannel) return
+    this.loadNews(ch)
+  },
+
+  openNews(event) {
+    const id = event.currentTarget.dataset.id
+    const item = gameNews.NEWS.find((n) => n.id === id)
+    if (!item) return
+    this.setData({ activeNews: item, newsSheetOpen: true })
+  },
+
+  closeNews() {
+    this.setData({ newsSheetOpen: false })
+  },
+
+  copyNewsLink(event) {
+    const type = (event && event.currentTarget && event.currentTarget.dataset.type) || 'url'
+    const item = this.data.activeNews
+    if (!item) return
+    if (type === 'source') {
+      const src = gameNews.SOURCES.find((x) => x.name === item.source)
+      if (src) this.copyText(src.url, src.name + ' 首页已复制')
+      return
+    }
+    this.copyText(item.url, '原文链接已复制，去浏览器打开')
   },
 
   // 游戏外链统一走「复制 → 浏览器打开」：个人主体小程序不支持 web-view。

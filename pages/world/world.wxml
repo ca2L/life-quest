@@ -417,19 +417,30 @@
 
       <view class="vh-daily">
         <view class="vd-card" wx:for="{{vehDaily}}" wx:key="id" data-slug="{{item.slug}}" bindtap="openVeh">
-          <view class="vd-logo" style="background:{{item.soft}}">
-            <image wx:if="{{item.logo}}" class="vd-logo-img" mode="aspectFit" src="{{item.logo}}"
-              data-slug="{{item.slug}}" data-from="daily" binderror="onLogoError" />
-            <text wx:else class="vd-mono" style="color:{{item.tint}}">{{item.mono}}</text>
+          <!-- 实体图（Wikimedia Commons）→ 无图时降级为类目色块 + logo/字标 -->
+          <view class="vd-photo" style="background:{{item.soft}}">
+            <image wx:if="{{item.photo}}" class="vd-photo-img" mode="aspectFill" src="{{item.photo}}"
+              data-slug="{{item.slug}}" data-from="daily" binderror="onPhotoError" />
+            <view wx:else class="vd-photo-empty">
+              <text class="vd-photo-mono" style="color:{{item.tint}}">{{item.mono}}</text>
+              <text class="vd-photo-empty-text">暂无实拍图</text>
+            </view>
+            <view class="vd-badge" style="background:{{item.soft}}">
+              <image wx:if="{{item.logo}}" class="vd-badge-img" mode="aspectFit" src="{{item.logo}}"
+                data-slug="{{item.slug}}" data-from="daily" binderror="onLogoError" />
+              <text wx:else class="vd-badge-mono" style="color:{{item.tint}}">{{item.mono}}</text>
+            </view>
+            <text class="vd-country">{{item.country}}</text>
           </view>
           <view class="vd-body">
             <view class="vd-title-row">
               <text class="vd-name">{{item.name}}</text>
               <text class="vd-en">{{item.nameEn}}</text>
             </view>
+            <text wx:if="{{item.perf}}" class="vd-perf">{{item.perf}}</text>
             <text class="vd-intro">{{item.intro}}</text>
             <view class="vd-foot">
-              <text class="vd-meta">{{item.country}}{{item.foundedText ? ' · ' + item.foundedText : ''}}</text>
+              <text class="vd-meta">{{item.foundedText ? item.foundedText + ' 创立' : item.catName}}</text>
               <text class="vd-site" catchtap="copySiteOf" data-slug="{{item.slug}}">官网 →</text>
             </view>
           </view>
@@ -453,14 +464,24 @@
 
       <view class="vh-grid">
         <view class="vg-card" wx:for="{{vehBrands}}" wx:key="id" data-slug="{{item.slug}}" bindtap="openVeh">
-          <view class="vg-logo" style="background:{{item.soft}}">
-            <image wx:if="{{item.logo}}" class="vg-logo-img" mode="aspectFit" src="{{item.logo}}"
-              data-slug="{{item.slug}}" data-from="grid" binderror="onLogoError" />
-            <text wx:else class="vg-mono" style="color:{{item.tint}}">{{item.mono}}</text>
+          <view class="vg-photo" style="background:{{item.soft}}">
+            <image wx:if="{{item.photo}}" class="vg-photo-img" mode="aspectFill" src="{{item.photo}}"
+              data-slug="{{item.slug}}" data-from="grid" binderror="onPhotoError" />
+            <view wx:else class="vg-photo-empty">
+              <text class="vg-photo-mono" style="color:{{item.tint}}">{{item.mono}}</text>
+            </view>
+            <view class="vg-logo" style="background:{{item.soft}}">
+              <image wx:if="{{item.logo}}" class="vg-logo-img" mode="aspectFit" src="{{item.logo}}"
+                data-slug="{{item.slug}}" data-from="grid" binderror="onLogoError" />
+              <text wx:else class="vg-mono" style="color:{{item.tint}}">{{item.mono}}</text>
+            </view>
           </view>
-          <text class="vg-name">{{item.name}}</text>
-          <text class="vg-en">{{item.nameEn}}</text>
-          <text class="vg-meta">{{item.catIcon}} {{item.country}}</text>
+          <view class="vg-info">
+            <text class="vg-name">{{item.name}}</text>
+            <text class="vg-en">{{item.nameEn}}</text>
+            <text wx:if="{{item.perf}}" class="vg-perf">{{item.perf}}</text>
+            <text class="vg-meta">{{item.catIcon}} {{item.country}}</text>
+          </view>
         </view>
       </view>
 
@@ -470,9 +491,9 @@
       </view>
 
       <view class="vh-source">
-        <text class="vh-source-line">logo 来源：{{vehCatInfo.source}} · {{vehCatInfo.license}}</text>
-        <text class="vh-source-line">两个开源库都没收录的品牌显示字标，不拿相似图冒充；介绍与官网由本项目整理，仅用于识别与了解。</text>
-        <text class="vh-source-line dim">每日 5 个按日期固定、次日自动更换；照片只在识别时上传，不做留存。</text>
+        <text class="vh-source-line">实体图：Wikimedia Commons（CC 授权，详情页标注作者与许可）· logo：{{vehCatInfo.source}}</text>
+        <text class="vh-source-line">参数取各品牌代表车型的公开资料，随年款变化，仅作了解；介绍与卖点由本项目整理。</text>
+        <text class="vh-source-line dim">没有可用实拍图或 logo 的品牌显示类目色块 + 字标，不拿相似图冒充；每日 5 个按日期固定、次日自动更换。</text>
         <text wx:if="{{guestMode}}" class="vh-source-line dim">当前是未登录预览：图鉴本身不需要账号，登录后才和足迹、角色卡联动。</text>
       </view>
     </view>
@@ -553,33 +574,81 @@
   <!-- ===== 载具品牌详情弹层 ===== -->
   <view wx:if="{{vehDetail}}" class="modal-mask" bindtap="closeVeh">
     <view class="veh-sheet" catchtap="noop">
-      <view class="vs-top">
-        <view class="vs-logo" style="background:{{vehDetail.soft}}">
-          <image wx:if="{{vehDetail.logo}}" class="vs-logo-img" mode="aspectFit" src="{{vehDetail.logo}}"
-            data-slug="{{vehDetail.slug}}" data-from="detail" binderror="onLogoError" />
-          <text wx:else class="vs-mono" style="color:{{vehDetail.tint}}">{{vehDetail.mono}}</text>
-        </view>
-        <view class="vs-title">
-          <text class="vs-name">{{vehDetail.name}}</text>
-          <text class="vs-en">{{vehDetail.nameEn}}</text>
-          <view class="vs-tags">
-            <text class="vs-tag">{{vehDetail.catIcon}} {{vehDetail.catName}}</text>
-            <text class="vs-tag">{{vehDetail.country}}</text>
-            <text wx:if="{{vehDetail.foundedText}}" class="vs-tag">成立 {{vehDetail.foundedText}}</text>
+      <scroll-view scroll-y class="vs-scroll">
+        <!-- 实体图 -->
+        <view class="vs-hero" style="background:{{vehDetail.soft}}">
+          <image wx:if="{{vehDetail.photo}}" class="vs-hero-img" mode="aspectFill" src="{{vehDetail.photo}}"
+            data-slug="{{vehDetail.slug}}" data-from="detail" binderror="onPhotoError" />
+          <view wx:else class="vs-hero-empty">
+            <text class="vs-hero-mono" style="color:{{vehDetail.tint}}">{{vehDetail.mono}}</text>
+            <text class="vs-hero-empty-text">该品牌暂无可用实拍图</text>
           </view>
+          <view class="vs-hero-logo" style="background:{{vehDetail.soft}}">
+            <image wx:if="{{vehDetail.logo}}" class="vs-logo-img" mode="aspectFit" src="{{vehDetail.logo}}"
+              data-slug="{{vehDetail.slug}}" data-from="detail" binderror="onLogoError" />
+            <text wx:else class="vs-mono" style="color:{{vehDetail.tint}}">{{vehDetail.mono}}</text>
+          </view>
+          <text class="vs-close" bindtap="closeVeh">✕</text>
         </view>
-        <text class="vs-close" bindtap="closeVeh">✕</text>
-      </view>
-      <text class="vs-intro">{{vehDetail.intro}}</text>
-      <view class="vs-site-row">
-        <text class="vs-site-label">官网</text>
-        <text class="vs-site-url">{{vehDetail.site}}</text>
-      </view>
-      <view class="vs-actions">
-        <view class="vs-btn ghost" bindtap="closeVeh">关闭</view>
-        <view class="vs-btn primary" bindtap="copyVehSite">复制官网</view>
-      </view>
-      <text class="vs-note">个人主体小程序不能直接跳外链，复制后到浏览器打开</text>
+
+        <view class="vs-body">
+          <view class="vs-title">
+            <text class="vs-name">{{vehDetail.name}}</text>
+            <text class="vs-en">{{vehDetail.nameEn}}</text>
+            <view class="vs-tags">
+              <text class="vs-tag">{{vehDetail.catIcon}} {{vehDetail.catName}}</text>
+              <text class="vs-tag">{{vehDetail.country}}</text>
+              <text wx:if="{{vehDetail.foundedText}}" class="vs-tag">成立 {{vehDetail.foundedText}}</text>
+            </view>
+          </view>
+
+          <text class="vs-intro">{{vehDetail.intro}}</text>
+
+          <!-- 性能 -->
+          <view wx:if="{{vehDetail.perf}}" class="vs-block">
+            <text class="vs-block-label">性能参考</text>
+            <text class="vs-perf">{{vehDetail.perf}}</text>
+          </view>
+
+          <!-- 优势 -->
+          <view wx:if="{{vehDetail.edges.length}}" class="vs-block">
+            <text class="vs-block-label">技术 / 工程优势</text>
+            <view class="vs-edge" wx:for="{{vehDetail.edges}}" wx:key="*this">
+              <text class="vs-edge-dot" style="color:{{vehDetail.tint}}">•</text>
+              <text class="vs-edge-text">{{item}}</text>
+            </view>
+          </view>
+
+          <!-- 卖点 -->
+          <view wx:if="{{vehDetail.sell}}" class="vs-block vs-sell-block">
+            <text class="vs-block-label">一句话卖点</text>
+            <text class="vs-sell">{{vehDetail.sell}}</text>
+          </view>
+
+          <!-- 招牌车型 -->
+          <view wx:if="{{vehDetail.models.length}}" class="vs-block">
+            <text class="vs-block-label">招牌车 / 机型</text>
+            <view class="vs-models">
+              <text class="vs-model" wx:for="{{vehDetail.models}}" wx:key="*this"
+                style="border-color:{{vehDetail.tint}};color:{{vehDetail.tint}}">{{item}}</text>
+            </view>
+          </view>
+
+          <view class="vs-site-row">
+            <text class="vs-site-label">官网</text>
+            <text class="vs-site-url">{{vehDetail.site}}</text>
+          </view>
+
+          <view class="vs-actions">
+            <view class="vs-btn ghost" bindtap="closeVeh">关闭</view>
+            <view class="vs-btn primary" bindtap="copyVehSite">复制官网</view>
+          </view>
+
+          <text class="vs-note">个人主体小程序不能直接跳外链，复制后到浏览器打开</text>
+          <text wx:if="{{vehDetail.photoCredit}}" class="vs-credit">图：{{vehDetail.photoCredit}} · {{vehDetail.photoLicense}} · Wikimedia Commons</text>
+          <text class="vs-credit dim">性能参数取代表车型公开资料，随年款变化；卖点与介绍由本项目整理</text>
+        </view>
+      </scroll-view>
     </view>
   </view>
 

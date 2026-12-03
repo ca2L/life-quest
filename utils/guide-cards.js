@@ -5646,15 +5646,22 @@ const CARDS = [
   }
 ]
 
+// 「诗和远方」的卡片单独放在 poem-cards.js（64 条语录，来自开源每日语录库 wisdom-drop），
+// 这里合并进同一份 CARDS，让它和其他三份指南共用阅读器、搜索、每日抽卡与进度。
+const { POEM_CARDS } = require('./poem-cards')
+Array.prototype.push.apply(CARDS, POEM_CARDS)
+
 const GUIDE_TITLE = {
   "live": "人生指南",
   "cook": "做饭指南",
-  "skill": "技能指南"
+  "skill": "技能指南",
+  "poem": "诗和远方"
 }
 const GUIDE_REPO = {
   "live": "eternity4719/HowToLiveBetter",
   "cook": "Anduin2017/HowToCook",
-  "skill": "PKUFlyingPig/cs-self-learning"
+  "skill": "PKUFlyingPig/cs-self-learning",
+  "poem": "AmariahAK/wisdom-drop"
 }
 
 function guideCards(id) { return CARDS.filter((c) => c.guide === id) }
