@@ -296,17 +296,17 @@
         <view class="field">
           <text class="field-label">粘贴 Key</text>
           <input class="field-input" password value="{{wereadKeyInput}}" bindinput="onWereadKeyInput" placeholder="wrk-xxxxxxxx" />
-          <text class="field-hint">Key 只存在这台手机上，不会上传，也不会写进代码。换手机要重新粘贴。</text>
+          <text class="field-hint">Key 只存在这台手机上，不会上传，也不会写进代码。保存时无需联网，换手机要重新粘贴。</text>
         </view>
         <view wx:if="{{weread.error}}" class="import-hint">{{weread.error}}</view>
         <view class="field">
-          <text class="field-hint">首次使用需在小程序后台把 i.weread.qq.com 加进 request 合法域名，否则体验版会报网络错误。</text>
+          <text class="field-hint">点「同步」时才会连接微信读书。若提示域名未配置，可在小程序后台「开发管理 → 服务器域名」把 i.weread.qq.com 加进 request 合法域名；不方便配置时，也可用下方「批量导入」从微信读书导出的 CSV 手动导入。Key 会一直保留，不会因连不上而被清空。</text>
         </view>
         <view class="form-pad"></view>
       </scroll-view>
       <view class="form-footer">
         <view class="btn-cancel" catchtap="closeWereadKey">取消</view>
-        <view class="btn-save" catchtap="saveWereadKey">保存并验证</view>
+        <view class="btn-save" catchtap="saveWereadKey">保存 Key</view>
       </view>
     </view>
   </view>

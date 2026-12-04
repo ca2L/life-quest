@@ -126,30 +126,25 @@ Page({
     this.setData({ wereadKeyInput: event.detail.value, 'weread.error': '' })
   },
 
-  async saveWereadKey() {
+  // 软验证：Key 格式对了就先存本机并算绑定成功。
+  // 平台侧的 request 合法域名限制不该把 Key 清掉——否则体验版每次都要重贴，
+  // 而且换到已配域名的环境也用不了。真正连不上时只在「同步」那一步提示。
+  saveWereadKey() {
     try {
       weread.setKey(this.data.wereadKeyInput)
     } catch (e) {
       this.setData({ 'weread.error': (e && e.friendly) || 'Key 格式不对' })
       return
     }
-    wx.showLoading({ title: '验证中', mask: true })
-    try {
-      await weread.ping()
-      wx.hideLoading()
-      this.setData({
-        wereadKeyOpen: false,
-        wereadKeyInput: '',
-        'weread.bound': true,
-        'weread.statusText': weread.statusText(),
-        'weread.error': '',
-        'weread.result': '绑定成功，点「同步」把书架拉过来',
-      })
-    } catch (e) {
-      wx.hideLoading()
-      weread.clearKey()
-      this.setData({ 'weread.error': (e && e.friendly) || 'Key 验证失败，请重新获取' })
-    }
+    this.setData({
+      wereadKeyOpen: false,
+      wereadKeyInput: '',
+      'weread.bound': true,
+      'weread.statusText': weread.statusText(),
+      'weread.error': '',
+      'weread.result': 'Key 已保存在这台手机，点「同步」再连接微信读书',
+    })
+    wx.showToast({ title: '已保存', icon: 'success' })
   },
 
   async syncWeread() {
@@ -170,9 +165,13 @@ Page({
           + (r.notebookError ? '（' + r.notebookError + '）' : ''),
       })
     } catch (e) {
+      let msg = (e && e.friendly) || '同步失败，稍后再试'
+      if (e && e.code === 'DOMAIN') {
+        msg = '连不上微信读书：小程序后台还需把 i.weread.qq.com 加进 request 合法域名。Key 已保留，配好后直接点同步；也可从微信读书导出 CSV，用下方「批量导入」手动导入。'
+      }
       this.setData({
         'weread.syncing': false,
-        'weread.error': (e && e.friendly) || '同步失败，稍后再试',
+        'weread.error': msg,
       })
     }
   },

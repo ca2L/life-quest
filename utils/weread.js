@@ -106,7 +106,7 @@ function callGateway(apiName, params) {
       fail(err) {
         const msg = String((err && err.errMsg) || '')
         if (/domain list|not in domain/i.test(msg)) {
-          reject(mkErr('DOMAIN', '还没把 i.weread.qq.com 加进小程序「request 合法域名」'))
+          reject(mkErr('DOMAIN', '小程序还没把 i.weread.qq.com 加进 request 合法域名，暂时连不上（Key 已保留）'))
         } else if (/timeout/i.test(msg)) {
           reject(mkErr('TIMEOUT', '微信读书响应超时，过一会儿再试'))
         } else {
